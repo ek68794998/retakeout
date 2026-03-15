@@ -16,7 +16,6 @@ export default defineConfig({
       reporter: ["text", "html", "json"],
     },
     exclude: [...configDefaults.exclude, "**/build/**"],
-    globals: true,
     include: ["**/src/**/*.{test,spec}.?(c|m)[jt]s?(x)"],
     projects: [
       {
