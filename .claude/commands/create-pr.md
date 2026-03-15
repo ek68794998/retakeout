@@ -15,7 +15,7 @@ Create a pull request:
 2. If the `tmp/<BRANCH_NAME>.diff` has more than 200 lines, run the diff-summarizer subagent on `tmp/<BRANCH_NAME>.diff`; otherwise, read the file directly
 3. Use the output of that agent to determine the remaining steps
 4. Determine the diff TYPE (one of 'build', 'chore', 'ci', 'docs', 'feat', 'fix', 'perf', 'refactor', 'revert', 'style', 'test')
-5. Determine the diff SCOPE ('web' if major changes are inside web & UI projects only; otherwise 'all')
+5. Determine the diff SCOPE ('app' if major changes are within 'src' folder only; otherwise 'all')
 6. Generate a TITLE for the pull request illustrating the most important 1–2 change(s) in less than 80 characters
 7. Generate a BODY for the pull request with:
    ## Changes
