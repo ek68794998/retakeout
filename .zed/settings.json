@@ -1,0 +1,55 @@
+{
+  "code_actions_on_format": {
+    "source.fixAll.biome": true,
+    "source.fixAll.eslint": true,
+    "source.fixAll.ts": true
+  },
+  "file_scan_exclusions": [
+    ".DS_Store",
+    ".git",
+    "**/__snapshots__",
+    "**/node_modules"
+  ],
+  "format_on_save": "on",
+  "formatter": {
+    "language_server": {
+      "name": "biome"
+    }
+  },
+  "languages": {
+    "TypeScript": {
+      "language_servers": [
+        "!typescript-language-server",
+        "vtsls",
+        "biome",
+        "eslint",
+        "tailwindcss-language-server"
+      ]
+    }
+  },
+  "lsp": {
+    "biome": {
+      "settings": {
+        "require_config_file": false
+      }
+    },
+    "eslint": {
+      "settings": {
+        "onIgnoredFiles": "off"
+      }
+    },
+    "vtsls": {
+      "settings": {
+        "typescript": {
+          "preferences": {
+            "includePackageJsonAutoImports": "on"
+          },
+          "tsserver": {
+            "maxTsServerMemory": 8192
+          }
+        }
+      }
+    }
+  },
+  "use_on_type_format": false
+}

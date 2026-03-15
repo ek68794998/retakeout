@@ -26,8 +26,13 @@
     "url": "https://github.com/ek68794998/retakeout/issues"
   },
   "homepage": "https://github.com/ek68794998/retakeout#readme",
+  "dependencies": {
+    "@clack/prompts": "^1.1.0",
+    "adm-zip": "^0.5.16"
+  },
   "devDependencies": {
     "@biomejs/biome": "^2.4.7",
+    "@types/adm-zip": "^0.5.7",
     "@types/node": "^25.5.0",
     "@vitest/coverage-v8": "^4.1.0",
     "tsx": "^4.21.0",

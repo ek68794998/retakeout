@@ -1,0 +1,101 @@
+// Based on:
+// https://github.com/bombshell-dev/clack/blob/main/packages/prompts/src/path.ts
+
+import { existsSync, lstatSync, readdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { autocomplete, CommonOptions } from "@clack/prompts";
+
+export interface PathOptions extends CommonOptions {
+  directory?: boolean;
+  initialValue?: string;
+  message: string;
+  root?: string;
+  validate?: (value: string | undefined) => string | Error | undefined;
+}
+
+export const path = (opts: PathOptions) => {
+  const validate = opts.validate;
+
+  return autocomplete({
+    ...opts,
+    initialUserInput: opts.initialValue ?? opts.root ?? process.cwd(),
+    maxItems: 5,
+    options() {
+      const userInput = this.userInput;
+      if (userInput === "") {
+        return [];
+      }
+
+      const { directory } = opts;
+      const hideDirectories = directory === false;
+
+      try {
+        let searchPath: string;
+
+        const userInputExists = existsSync(userInput);
+
+        if (userInputExists) {
+          const stat = lstatSync(userInput);
+          if (stat.isDirectory()) {
+            searchPath = userInput;
+          } else {
+            searchPath = dirname(userInput);
+          }
+        } else {
+          searchPath = dirname(userInput);
+        }
+
+        // Strip trailing slash so startsWith matches the directory itself among its siblings
+        const prefix =
+          userInput.length > 1 && userInput.endsWith("/")
+            ? userInput.slice(0, -1)
+            : userInput;
+
+        const items = readdirSync(searchPath)
+          .map((item) => {
+            const path = join(searchPath, item);
+            const stats = lstatSync(path);
+            return {
+              isDirectory: stats.isDirectory(),
+              name: item,
+              path,
+            };
+          })
+          .filter(
+            ({ path, isDirectory }) =>
+              path.startsWith(prefix) && !isDirectory === hideDirectories,
+          );
+
+        if (userInputExists) {
+          items.unshift({
+            isDirectory: true,
+            name: searchPath,
+            path: searchPath,
+          });
+        }
+
+        return items.map((item) => ({
+          value: item.path,
+        }));
+      } catch (_e) {
+        return [];
+      }
+    },
+    validate(value) {
+      if (Array.isArray(value)) {
+        // Shouldn't ever happen since we don't enable `multiple: true`
+        return undefined;
+      }
+
+      if (!value) {
+        return "Please select a path";
+      }
+
+      if (validate) {
+        return validate(value);
+      }
+
+      return undefined;
+    },
+  });
+};
