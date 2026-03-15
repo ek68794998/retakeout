@@ -1,5 +1,6 @@
 import js from "@eslint/js";
 import eslintConfigPrettier from "eslint-config-prettier";
+import onlyWarn from "eslint-plugin-only-warn";
 import preferArrow from "eslint-plugin-prefer-arrow";
 import sortDestructureKeys from "eslint-plugin-sort-destructure-keys";
 import typescriptSortKeys from "eslint-plugin-typescript-sort-keys";
@@ -16,6 +17,7 @@ export default [
   ...tseslint.configs.recommendedTypeChecked,
   {
     plugins: {
+      onlyWarn,
       "prefer-arrow": preferArrow,
       "sort-destructure-keys": sortDestructureKeys,
       "typescript-sort-keys": typescriptSortKeys,
@@ -108,6 +110,16 @@ export default [
           selector: "classProperty",
         },
       ],
+      "@typescript-eslint/no-unused-vars": "off", // Handled by JS/Biome.
+      "arrow-body-style": ["error", "as-needed"],
+      "no-unused-vars": [
+        "error",
+        {
+          argsIgnorePattern: "^_",
+          ignoreRestSiblings: true,
+          varsIgnorePattern: "^_",
+        },
+      ],
       "prefer-arrow/prefer-arrow-functions": "error",
       "sort-destructure-keys/sort-destructure-keys": [
         "error",
@@ -127,8 +139,6 @@ export default [
     },
   },
   {
-    files: ["**/*.test.ts", "**/*.spec.ts"],
-    ignores: ["coverage/**", "dist/**", "*.config.mjs", "*.config.js"],
     languageOptions: {
       parserOptions: {
         projectService: {
@@ -137,7 +147,13 @@ export default [
         tsconfigRootDir: import.meta.dirname,
       },
     },
+  },
+  {
+    files: ["**/*.test.ts", "**/*.spec.ts"],
     plugins: { vitest },
     rules: vitest.configs.recommended.rules,
+  },
+  {
+    ignores: ["coverage/**", "dist/**", "*.config.mjs", "*.config.js"],
   },
 ];
