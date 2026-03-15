@@ -1,0 +1,37 @@
+{
+  "name": "retakeout",
+  "version": "1.0.0",
+  "description": "TypeScript utility to resolve issues with Google Takeout not applying its JSON sidecar data as EXIF data.",
+  "main": "index.js",
+  "scripts": {
+    "build": "tsc --outDir dist",
+    "start": "tsx src/index.ts",
+    "test": "vitest --no-watch",
+    "test:coverage": "vitest --coverage --no-watch",
+    "test:watch": "vitest"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ek68794998/retakeout.git"
+  },
+  "keywords": [
+    "takeout",
+    "google",
+    "photos",
+    "exif"
+  ],
+  "author": "ek68794998",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/ek68794998/retakeout/issues"
+  },
+  "homepage": "https://github.com/ek68794998/retakeout#readme",
+  "devDependencies": {
+    "@biomejs/biome": "^2.4.7",
+    "@types/node": "^25.5.0",
+    "@vitest/coverage-v8": "^4.1.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.0"
+  }
+}
