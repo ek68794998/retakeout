@@ -8,12 +8,11 @@ import {
   progress,
   spinner,
 } from "@clack/prompts";
-import AdmZip from "adm-zip";
 import { GoogleTakeoutZipRegex } from "./googlePhotos/constants";
 import { path } from "./prompts/path";
-import { extractAllFromArchiveAsync } from "./utility/admZip";
 import fs from "./utility/fs";
 import { getOs } from "./utility/os";
+import { extractAllFromArchiveAsync } from "./utility/zip";
 
 const main = async () => {
   intro("Retakeout");
@@ -71,8 +70,10 @@ const main = async () => {
 
   for (const zipFile of zipFiles) {
     extractProgress.message(`Extracting ${zipFile}...`);
-    const admZip = new AdmZip(`${selectedPath}/${zipFile}`);
-    await extractAllFromArchiveAsync(admZip, extractToPath, true);
+    await extractAllFromArchiveAsync(
+      `${selectedPath}/${zipFile}`,
+      extractToPath,
+    );
     extractProgress.advance(1);
   }
 
