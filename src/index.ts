@@ -1,4 +1,5 @@
 import os from "node:os";
+import { exit } from "node:process";
 import {
   confirm,
   intro,
@@ -101,14 +102,16 @@ const mainAsync = async () => {
   const walkSpinner = spinner();
   walkSpinner.start("Processing files...");
 
-  const filesFailed: { [filePath: string]: Error } = {};
+  const errors: string[] = [];
   let albumCount = 0;
   let fileCount = 0;
   let photoFolderCount = 0;
 
-  await processGooglePhotosTakeoutAsync(
-    extractToPath,
-    ({ albums, files, photoFolders }) => {
+  await processGooglePhotosTakeoutAsync(extractToPath, {
+    error: ({ error, filePath }) => {
+      errors.push(`(ERROR) ${filePath}: ${error.message}`);
+    },
+    progress: ({ albums, files, photoFolders }) => {
       albumCount += albums ?? 0;
       fileCount += files ?? 0;
       photoFolderCount += photoFolders ?? 0;
@@ -117,27 +120,24 @@ const mainAsync = async () => {
         `Discovered ${formatNumber(albumCount)} albums and ${formatNumber(photoFolderCount)} photo folders; ${formatNumber(fileCount)} files processed...`,
       );
     },
-    ({ error, filePath }) => {
-      filesFailed[filePath] = error;
+    warning: ({ message }) => {
+      errors.push(`(WARNING) ${message}`);
     },
-  );
+  });
 
   walkSpinner.stop(
     `Processed ${formatNumber(fileCount)} files across loose photo folders and ${formatNumber(albumCount)} albums.`,
   );
 
-  if (Object.keys(filesFailed).length > 0) {
-    note(
-      `Failed to apply Google Takeout data to ${Object.keys(filesFailed).length} files:\n\n${Object.entries(
-        filesFailed,
-      )
-        .map(([filePath, error]) => `  - ${filePath}: ${error.message}`)
-        .join("\n")}`,
-      "The following files encountered errors",
-    );
+  if (errors.length > 0) {
+    note(errors.join("\n"), "Please review the following issues");
   }
 
-  outro("Done!");
+  outro(
+    `Completed ${errors.length > 0 ? `with ${errors.length} errors` : "successfully"}.`,
+  );
+
+  exit(errors.length > 0 ? 1 : 0);
 };
 
 void mainAsync();
