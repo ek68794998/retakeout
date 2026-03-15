@@ -8,14 +8,16 @@ import {
   progress,
   spinner,
 } from "@clack/prompts";
-import { GoogleTakeoutZipRegex } from "./googlePhotos/constants";
+import { ZipFileRegex } from "./googlePhotos/constants";
+import { processGooglePhotosTakeoutAsync } from "./googlePhotos/processor";
 import { path } from "./prompts/path";
 import { readDirAsync } from "./utility/fs";
+import { formatNumber } from "./utility/number";
 import { getOs } from "./utility/os";
 import { commandExistsAsync } from "./utility/shell";
 import { extractAllFromArchiveAsync } from "./utility/zip";
 
-const main = async () => {
+const mainAsync = async () => {
   intro("Retakeout");
 
   const exiftoolInstalled = await commandExistsAsync("exiftool");
@@ -54,7 +56,7 @@ const main = async () => {
     readDirSpinner.start("Checking for ZIP files...");
 
     const allFiles = await readDirAsync(selectedPath);
-    zipFiles = allFiles.filter((file) => GoogleTakeoutZipRegex.test(file));
+    zipFiles = allFiles.filter((file) => ZipFileRegex.test(file));
 
     const zipFilesFound = zipFiles.length;
 
@@ -96,7 +98,46 @@ const main = async () => {
     `Extracted ${zipFiles.length} Google Takeout ZIP files to '${extractToPath}'.`,
   );
 
+  const walkSpinner = spinner();
+  walkSpinner.start("Processing files...");
+
+  const filesFailed: { [filePath: string]: Error } = {};
+  let albumCount = 0;
+  let fileCount = 0;
+  let photoFolderCount = 0;
+
+  await processGooglePhotosTakeoutAsync(
+    extractToPath,
+    ({ albums, files, photoFolders }) => {
+      albumCount += albums ?? 0;
+      fileCount += files ?? 0;
+      photoFolderCount += photoFolders ?? 0;
+
+      walkSpinner.message(
+        `Discovered ${formatNumber(albumCount)} albums and ${formatNumber(photoFolderCount)} photo folders; ${formatNumber(fileCount)} files processed...`,
+      );
+    },
+    ({ error, filePath }) => {
+      filesFailed[filePath] = error;
+    },
+  );
+
+  walkSpinner.stop(
+    `Processed ${formatNumber(fileCount)} files across loose photo folders and ${formatNumber(albumCount)} albums.`,
+  );
+
+  if (Object.keys(filesFailed).length > 0) {
+    note(
+      `Failed to apply Google Takeout data to ${Object.keys(filesFailed).length} files:\n\n${Object.entries(
+        filesFailed,
+      )
+        .map(([filePath, error]) => `  - ${filePath}: ${error.message}`)
+        .join("\n")}`,
+      "The following files encountered errors",
+    );
+  }
+
   outro("Done!");
 };
 
-main();
+void mainAsync();
