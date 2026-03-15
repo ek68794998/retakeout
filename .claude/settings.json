@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": ["Bash(npm start:*)", "Bash(npm test:*)"],
+    "ask": ["Bash(npm install:*)", "Bash(npm uninstall:*)"],
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./secrets/**)",
+      "Read(./**/*credential*)",
+      "Read(./**/*secret*)",
+      "Read(~/.ssh/**)"
+    ]
+  }
+}
