@@ -10,12 +10,24 @@ import {
 } from "@clack/prompts";
 import { GoogleTakeoutZipRegex } from "./googlePhotos/constants";
 import { path } from "./prompts/path";
-import fs from "./utility/fs";
+import { readDirAsync } from "./utility/fs";
 import { getOs } from "./utility/os";
+import { commandExistsAsync } from "./utility/shell";
 import { extractAllFromArchiveAsync } from "./utility/zip";
 
 const main = async () => {
   intro("Retakeout");
+
+  const exiftoolInstalled = await commandExistsAsync("exiftool");
+
+  if (!exiftoolInstalled) {
+    note(
+      "Please install it from the following link, and ensure it is added to your PATH.\nhttps://exiftool.org/install.html",
+      "Exiftool is not installed",
+    );
+    outro("Unable to continue.");
+    return;
+  }
 
   const currentOs = getOs();
   const root = currentOs === "windows" ? "C:\\" : "~/";
@@ -41,7 +53,7 @@ const main = async () => {
     const readDirSpinner = spinner();
     readDirSpinner.start("Checking for ZIP files...");
 
-    const allFiles = await fs.readdir(selectedPath);
+    const allFiles = await readDirAsync(selectedPath);
     zipFiles = allFiles.filter((file) => GoogleTakeoutZipRegex.test(file));
 
     const zipFilesFound = zipFiles.length;
@@ -52,7 +64,10 @@ const main = async () => {
       break;
     }
 
-    note(`No Google Takeout ZIP files found in '${selectedPath}'. Try again.`);
+    note(
+      `There are no ZIP files matching the Google Takeout format in '${selectedPath}'. Please select a different directory.`,
+      "No valid ZIP files found",
+    );
   }
 
   const shouldContinue = await confirm({
