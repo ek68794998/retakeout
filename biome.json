@@ -29,6 +29,7 @@
       "**/*.json",
       "**/*.jsonc",
       "!**/package.json",
+      "!**/__tests__/**/*.json",
       "!./node_modules/**/*"
     ]
   },

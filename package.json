@@ -8,9 +8,10 @@
     "lint": "biome check; eslint .",
     "lint:fix": "biome format --write .",
     "start": "tsx src/index.ts",
-    "test": "vitest --no-watch",
+    "test": "vitest --no-watch --project unit",
     "test:coverage": "vitest --coverage --no-watch",
-    "test:watch": "vitest"
+    "test:e2e": "vitest --no-watch --project e2e",
+    "test:watch": "vitest --project unit"
   },
   "repository": {
     "type": "git",

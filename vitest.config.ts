@@ -21,8 +21,15 @@ export default defineConfig({
       {
         test: {
           environment: "node",
-          include: ["**/*.{test,spec}.{ts,js}"],
-          name: "unit-ts",
+          include: ["**/*.e2e.{test,spec}.{ts,js}"],
+          name: "e2e",
+        },
+      },
+      {
+        test: {
+          environment: "node",
+          include: ["**/*.{test,spec}.{ts,js}", "!**/*.e2e.*"],
+          name: "unit",
         },
       },
     ],

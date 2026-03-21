@@ -154,6 +154,12 @@ export default [
     rules: vitest.configs.recommended.rules,
   },
   {
-    ignores: ["coverage/**", "dist/**", "*.config.mjs", "*.config.js"],
+    ignores: [
+      "coverage/**",
+      "dist/**",
+      "*.config.mjs",
+      "*.config.js",
+      "*.config.ts",
+    ],
   },
 ];
