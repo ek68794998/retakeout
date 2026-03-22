@@ -1,16 +1,110 @@
 import { parse as parsePath } from "node:path";
-import { getExifDataAsync } from "../utility/exif";
-import { invariant } from "../utility/invariant";
-import { AlbumMetadataFileName } from "./constants";
+import { DateTime } from "luxon";
 import {
-  AlbumPhotoCollections,
-  AlbumPhotoFileInput,
+  type ExifData,
+  formatExifDateTime,
+  formatExifOffset,
+  readExifDataAsync,
+} from "../utility/exif";
+import { invariant } from "../utility/invariant";
+import type {
+  GoogleTakeoutFileGroup,
   GoogleTakeoutFileNameInfo,
 } from "./models";
 
-const duplicateFileNameMatcher = /(.*)(\(([0-9]+)\))$/;
-const editedTag = "-edited";
+export const EditedTag = "-edited";
 
+const duplicateFileNameMatcher = /(.*)(\(([0-9]+)\))$/;
+const timeZone = "America/Los_Angeles"; // TODO
+
+export const cmpGoogleTakeoutFileNameInfo = (
+  a: GoogleTakeoutFileNameInfo,
+  b: GoogleTakeoutFileNameInfo,
+  editedFileNames: Set<string>,
+): number => {
+  if (a.prefix === b.prefix) {
+    const isAEdited = editedFileNames.has(a.fileName);
+    const isBEdited = editedFileNames.has(b.fileName);
+
+    if (!a.suffixOrdinal && !b.suffixOrdinal) {
+      if (isAEdited && !isBEdited) {
+        return 1;
+      }
+
+      if (!isAEdited && isBEdited) {
+        return -1;
+      }
+    }
+
+    return (a.suffixOrdinal || 0) - (b.suffixOrdinal || 0);
+  }
+
+  return a.fileName.localeCompare(b.fileName);
+};
+
+const getExifDatetimeFromTakeoutMetadata = (
+  timestamp: string | undefined,
+): DateTime | undefined => {
+  if (!timestamp) {
+    return undefined;
+  }
+
+  const parsedTimestamp = Number.parseInt(timestamp, 10);
+  return DateTime.fromSeconds(parsedTimestamp, { zone: timeZone });
+};
+
+export const generateExifData = (
+  fileGroup: GoogleTakeoutFileGroup,
+): ExifData => {
+  const {
+    metadata: { data },
+  } = fileGroup;
+
+  const {
+    creationTime: creation,
+    description,
+    geoData,
+    geoDataExif,
+    people,
+    photoLastModifiedTime: photoLastModified,
+    photoTakenTime: photoTaken,
+  } = data;
+
+  const creationTime = getExifDatetimeFromTakeoutMetadata(creation.timestamp);
+  const photoLastModifiedTime = getExifDatetimeFromTakeoutMetadata(
+    photoLastModified?.timestamp,
+  );
+  const photoTakenTime = getExifDatetimeFromTakeoutMetadata(
+    photoTaken.timestamp,
+  );
+
+  const dateTimeToUse = photoLastModifiedTime ?? creationTime;
+  const dateTimeDigitizedToUse = creationTime;
+  const dateTimeOriginalToUse = photoTakenTime;
+
+  const geoDataToUse = geoDataExif ?? geoData;
+
+  return {
+    /* eslint-disable @typescript-eslint/naming-convention */
+    DateTime: dateTimeToUse && formatExifDateTime(dateTimeToUse),
+    DateTimeDigitized:
+      dateTimeDigitizedToUse && formatExifDateTime(dateTimeDigitizedToUse),
+    DateTimeOriginal:
+      dateTimeOriginalToUse && formatExifDateTime(dateTimeOriginalToUse),
+    GPSLatitude: geoDataToUse?.latitude,
+    GPSLongitude: geoDataToUse?.longitude,
+    ImageDescription: description,
+    Offset: dateTimeToUse && formatExifOffset(dateTimeToUse.offset),
+    OffsetDigitized:
+      dateTimeDigitizedToUse && formatExifOffset(dateTimeDigitizedToUse.offset),
+    OffsetOriginal:
+      dateTimeOriginalToUse && formatExifOffset(dateTimeOriginalToUse.offset),
+    Subject: people?.map((p) => p.name),
+    /* eslint-enable @typescript-eslint/naming-convention */
+  };
+};
+
+/*
 export const getAlbumPhotoCollections = (
   files: AlbumPhotoFileInput[],
 ): AlbumPhotoCollections => {
@@ -85,18 +179,18 @@ export const getAlbumPhotoCollections = (
   return collections;
 };
 
-export const getCompressedFileNamePairs = (
-  rows: [string, string][],
-): [string, string][] => {
-  const result: [string, string][] = [];
-  const pendingFirst: string[] = []; // rows where [0] is empty; store [1]
-  const pendingSecond: string[] = []; // rows where [1] is empty; store [0]
+export const getCompressedFilePairs = (
+  rows: AlbumPhotoMetadataPair[],
+): typeof rows => {
+  const result: typeof rows = [];
+  const pendingFirst: AlbumPhotoMetadataRef[] = []; // rows where [0] is empty; store [1]
+  const pendingSecond: AlbumPhotoRef[] = []; // rows where [1] is empty; store [0]
 
   for (const [a, b] of rows) {
-    if (a === "" && b !== "") {
-      pendingFirst.push(b);
-    } else if (b === "" && a !== "") {
+    if (a && !b) {
       pendingSecond.push(a);
+    } else if (b && !a) {
+      pendingFirst.push(b);
     } else {
       result.push([a, b]);
     }
@@ -109,19 +203,23 @@ export const getCompressedFileNamePairs = (
   }
 
   for (let i = pairCount; i < pendingSecond.length; i++) {
-    result.push([pendingSecond[i], ""]);
+    result.push([pendingSecond[i], null]);
   }
 
   for (let i = pairCount; i < pendingFirst.length; i++) {
-    result.push(["", pendingFirst[i]]);
+    result.push([null, pendingFirst[i]]);
   }
 
   return result;
 };
+*/
 
-const getFileNameInfo = (fileName: string): GoogleTakeoutFileNameInfo => {
+export const getFileNameInfo = (
+  fileName: string,
+): GoogleTakeoutFileNameInfo => {
   const fileNameParts = parsePath(fileName);
   const fileNameRoot = fileNameParts.name;
+  const fileExtension = fileNameParts.ext;
 
   const duplicateMatch = duplicateFileNameMatcher.exec(fileNameRoot);
 
@@ -132,27 +230,29 @@ const getFileNameInfo = (fileName: string): GoogleTakeoutFileNameInfo => {
     invariant(duplicateSuffix);
 
     return {
+      extension: fileExtension,
       fileName,
       prefix: duplicatePrefix,
       suffixOrdinal: Number.parseInt(duplicateSuffix, 10),
     };
   }
 
-  const maxFileNameLength = getFileNameMaxLength(fileNameParts.ext);
+  const maxFileNameLength = getFileNameMaxLength(fileExtension);
 
   if (fileNameParts.name.length < maxFileNameLength) {
-    const [editedPart, prefixPart] = fileNameParts.name.endsWith(editedTag)
+    const [editedPart, prefixPart] = fileNameParts.name.endsWith(EditedTag)
       ? [
-          editedTag,
+          EditedTag,
           fileNameParts.name.substring(
             0,
-            fileNameParts.name.length - editedTag.length,
+            fileNameParts.name.length - EditedTag.length,
           ),
         ]
       : [undefined, fileNameParts.name];
 
     return {
       ...(editedPart ? { editedSuffix: editedPart } : {}),
+      extension: fileExtension,
       fileName,
       prefix: prefixPart,
     };
@@ -161,8 +261,8 @@ const getFileNameInfo = (fileName: string): GoogleTakeoutFileNameInfo => {
   let prefix = fileNameParts.name.substring(0, maxFileNameLength);
   let editedSuffix: string | undefined;
 
-  for (let i = editedTag.length; i >= 1; i--) {
-    const possibleEditedSuffix = editedTag.substring(0, i);
+  for (let i = EditedTag.length; i >= 1; i--) {
+    const possibleEditedSuffix = EditedTag.substring(0, i);
 
     if (!fileNameParts.name.endsWith(possibleEditedSuffix)) {
       continue;
@@ -176,12 +276,13 @@ const getFileNameInfo = (fileName: string): GoogleTakeoutFileNameInfo => {
 
   return {
     ...(editedSuffix ? { editedSuffix } : {}),
+    extension: fileExtension,
     fileName,
     prefix,
   };
 };
 
-const getFileNameMaxLength = (fileNameOrExtension: string): number => {
+export const getFileNameMaxLength = (fileNameOrExtension: string): number => {
   const dotIndex = fileNameOrExtension.lastIndexOf(".");
   const startIndex = dotIndex >= 0 ? dotIndex + 1 : 0;
   const extension = fileNameOrExtension.substring(startIndex);
@@ -193,34 +294,31 @@ const getFileNameMaxLength = (fileNameOrExtension: string): number => {
 export const getIsPhotoEditedAsync = async (
   filePath: string,
 ): Promise<boolean> => {
-  const exifData = await getExifDataAsync(filePath);
+  const exifData = await readExifDataAsync(filePath);
   const software = exifData?.Software;
 
-  return software === "Picasa"; // Google Photos editing "software" name.
+  // Google Photos' editor uses Picasa as the Software field value.
+  return software === "Picasa";
 };
 
-export const sortGoogleTakeoutFileNameInfo = (
-  items: GoogleTakeoutFileNameInfo[],
+/*
+export const sortFilePairs = (
+  pairs: AlbumPhotoMetadataPair[],
   editedFileNames: Set<string>,
 ): void => {
-  items.sort((a, b): number => {
-    if (a.prefix === b.prefix) {
-      const isAEdited = editedFileNames.has(a.fileName);
-      const isBEdited = editedFileNames.has(b.fileName);
+  pairs.sort((pairA, pairB) => {
+    const a = pairA[0]?.fileNameInfo;
+    const b = pairB[0]?.fileNameInfo;
 
-      if (!a.suffixOrdinal && !b.suffixOrdinal) {
-        if (isAEdited && !isBEdited) {
-          return 1;
-        }
-
-        if (!isAEdited && isBEdited) {
-          return -1;
-        }
-      }
-
-      return (a.suffixOrdinal || 0) - (b.suffixOrdinal || 0);
+    if (!a) {
+      return -1;
     }
 
-    return a.fileName.localeCompare(b.fileName);
+    if (!b) {
+      return 1;
+    }
+
+    return cmpGoogleTakeoutFileNameInfo(a, b, editedFileNames);
   });
 };
+*/
