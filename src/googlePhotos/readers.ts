@@ -1,0 +1,163 @@
+import { join as joinPath, parse as parsePath } from "node:path";
+import { readDirAsync, readFileAsync } from "../utility/fs";
+import { invariant } from "../utility/invariant";
+import { AlbumMetadataFileName } from "./constants";
+import {
+  cmpGoogleTakeoutFileNameInfo,
+  getFileNameInfo,
+  getFileNameMaxLength,
+  getIsPhotoEditedAsync,
+} from "./helpers";
+import {
+  type GoogleTakeoutFolder,
+  type GoogleTakeoutMediaFile,
+  type GoogleTakeoutMetadataFile,
+  googlePhotosTakeoutAlbumMetadataSchema,
+  googlePhotosTakeoutMetadataSchema,
+} from "./models";
+
+export const readTakeoutFolderAsync = async (
+  folderPath: string,
+): Promise<GoogleTakeoutFolder> => {
+  const result: GoogleTakeoutFolder = {
+    albumMetadata: undefined,
+    fileGroups: [],
+    warnings: [],
+  };
+
+  const filesInFolder = await readDirAsync(folderPath);
+
+  const mediaFiles: GoogleTakeoutMediaFile[] = [];
+  const metadataFiles: GoogleTakeoutMetadataFile[] = [];
+  const editedMediaFileSet = new Set<string>();
+
+  for (const file of filesInFolder) {
+    if (file.endsWith(".md")) {
+      // TODO Expand to more extensions.
+      continue;
+    }
+
+    const isMediaFile = !file.endsWith(".json");
+
+    const filePath = joinPath(folderPath, file);
+    const fileNameInfo = getFileNameInfo(file);
+
+    if (isMediaFile) {
+      const isEdited = await getIsPhotoEditedAsync(filePath);
+
+      if (isEdited) {
+        editedMediaFileSet.add(file);
+      }
+
+      mediaFiles.push({
+        fileNameInfo,
+        isEdited,
+      });
+
+      continue;
+    }
+
+    const textContent = await readFileAsync(filePath, "utf8");
+    const jsonContent: unknown = JSON.parse(textContent);
+
+    if (file === AlbumMetadataFileName) {
+      result.albumMetadata =
+        googlePhotosTakeoutAlbumMetadataSchema.parse(jsonContent);
+      continue;
+    }
+
+    metadataFiles.push({
+      data: googlePhotosTakeoutMetadataSchema.parse(jsonContent),
+      fileNameInfo,
+    });
+  }
+
+  metadataFiles.sort((a, b) =>
+    cmpGoogleTakeoutFileNameInfo(
+      a.fileNameInfo,
+      b.fileNameInfo,
+      editedMediaFileSet,
+    ),
+  );
+
+  mediaFiles.sort((a, b) =>
+    cmpGoogleTakeoutFileNameInfo(
+      a.fileNameInfo,
+      b.fileNameInfo,
+      editedMediaFileSet,
+    ),
+  );
+
+  for (const metadataFile of metadataFiles) {
+    const { data } = metadataFile;
+
+    const mediaFilePreUploadName = data.title;
+    const { ext: mediaFilePreUploadExt, name: mediaFilePreUploadPrefix } =
+      parsePath(mediaFilePreUploadName);
+
+    const mediaFilePreUploadMaxBaseLength = getFileNameMaxLength(
+      mediaFilePreUploadName,
+    );
+
+    const mediaFilePreUploadTruncatedPrefix =
+      mediaFilePreUploadPrefix.substring(0, mediaFilePreUploadMaxBaseLength);
+    const mediaFileProvisionalName = `${mediaFilePreUploadTruncatedPrefix}${mediaFilePreUploadExt}`;
+
+    let firstMediaFileIndex: number = -1;
+    let secondMediaFileIndex: number = -1;
+
+    for (let i = 0; i < mediaFiles.length; i++) {
+      const mediaFile = mediaFiles[i];
+      invariant(mediaFile);
+
+      const isMatch =
+        mediaFile.fileNameInfo.fileName === mediaFileProvisionalName ||
+        mediaFile.fileNameInfo.prefix === mediaFilePreUploadTruncatedPrefix;
+
+      const isMatchForEdited = isMatch && mediaFile.isEdited;
+
+      if (isMatch && firstMediaFileIndex === -1) {
+        firstMediaFileIndex = i;
+        continue;
+      }
+
+      // TODO: This does not handle the (yet to repro) case of "an edited file
+      // has no corresponding original."
+      if (isMatchForEdited && secondMediaFileIndex === -1) {
+        secondMediaFileIndex = i;
+        continue;
+      }
+
+      break;
+    }
+
+    if (firstMediaFileIndex === -1) {
+      result.warnings.push(
+        `Unable to find media file matching name '${mediaFileProvisionalName}'.`,
+      );
+      continue;
+    }
+
+    const elementsToTake = secondMediaFileIndex === -1 ? 1 : 2;
+    const [originalMediaFile, editedMediaFile] = mediaFiles.splice(
+      firstMediaFileIndex,
+      elementsToTake,
+    );
+
+    invariant(originalMediaFile);
+
+    result.fileGroups.push({
+      editedMedia: editedMediaFile,
+      metadata: metadataFile,
+      originalMedia: originalMediaFile,
+    });
+  }
+
+  if (mediaFiles.length > 0) {
+    result.warnings.push(
+      `Found ${mediaFiles.length} media files with no matching metadata.`,
+    );
+  }
+
+  return result;
+};

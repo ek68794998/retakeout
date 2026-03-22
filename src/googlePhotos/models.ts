@@ -1,33 +1,32 @@
 import { z } from "zod";
 
-/* ---------- Models used by Google Photos Takeout processor ---------- */
+/* ---------- Models used when processing Google Photos Takeout folders ---------- */
 
-export interface AlbumPhotoFileInput {
-  /**
-   * The name of the file as it exists on the drive.
-   */
-  fileName: string;
-
-  /**
-   * For photo files, this indicates whether the file is edited or not.
-   */
-  isEdited?: boolean;
-
-  /**
-   * For metadata files, this is the full-length file name to which the metadata directly refers.
-   */
-  referencedFileName?: string;
+export interface GoogleTakeoutMediaFile {
+  fileNameInfo: GoogleTakeoutFileNameInfo;
+  isEdited: boolean;
 }
 
-export interface AlbumPhotoCollection {
-  metadata: GoogleTakeoutFileNameInfo[];
-  photos: GoogleTakeoutPhotoFileNameInfo[];
+export interface GoogleTakeoutMetadataFile {
+  data: GooglePhotosTakeoutMetadata;
+  fileNameInfo: GoogleTakeoutFileNameInfo;
 }
 
-export type AlbumPhotoCollections = Record<string, AlbumPhotoCollection>;
+export interface GoogleTakeoutFileGroup {
+  editedMedia?: GoogleTakeoutMediaFile;
+  metadata: GoogleTakeoutMetadataFile;
+  originalMedia: GoogleTakeoutMediaFile;
+}
+
+export interface GoogleTakeoutFolder {
+  albumMetadata: GooglePhotosTakeoutAlbumMetadata | undefined;
+  fileGroups: GoogleTakeoutFileGroup[];
+  warnings: string[];
+}
 
 export interface GoogleTakeoutFileNameInfo {
   editedSuffix?: string;
+  extension: string;
   fileName: string;
   prefix: string;
   suffixOrdinal?: number;
@@ -87,7 +86,7 @@ export const googlePhotosTakeoutAlbumMetadataSchema = z.object({
   description: z.string(),
   geoData: googlePhotosGeoDataSchema.optional(),
   location: z.string().optional(),
-  title: z.string(),
+  title: z.string().min(1),
 });
 
 export type GooglePhotosTakeoutAlbumMetadata = z.infer<
