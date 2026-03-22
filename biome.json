@@ -72,7 +72,10 @@
       },
       "recommended": true,
       "style": {
-        "useImportType": "off"
+        "useImportType": {
+          "fix": "safe",
+          "level": "error"
+        }
       },
       "suspicious": {
         "noGlobalIsNan": "info",

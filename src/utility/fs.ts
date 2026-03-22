@@ -22,11 +22,11 @@ export const walkDirAsync = async (
   const entries = await readDirAsync(dirPath, { withFileTypes: true });
   for (const entry of entries) {
     const fullPath = `${dirPath}/${entry.name}`;
+    await callback(fullPath);
     if (entry.isDirectory()) {
       const nested = await walkDirAsync(fullPath, callback);
       results.push(...nested);
     } else {
-      await callback(fullPath);
       results.push(fullPath);
     }
   }

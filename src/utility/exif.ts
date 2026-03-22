@@ -1,21 +1,49 @@
+import type { DateTime } from "luxon";
 import z from "zod";
+import { entriesOf } from "./object.js";
 import { runCommandAsync } from "./shell.js";
 
 const exifDataSchema = z.object({
   /* eslint-disable @typescript-eslint/naming-convention */
-  DateTime: z.string().optional(),
-  DateTimeDigitized: z.string().optional(),
-  DateTimeOriginal: z.string().optional(),
+  DateTime: z.string().optional(), // When the image or its metadata was last modified.
+  DateTimeDigitized: z.string().optional(), // When the image was converted to digital form.
+  DateTimeOriginal: z.string().optional(), // When the shutter was pressed.
+  GPSLatitude: z.number().optional(),
+  GPSLongitude: z.number().optional(),
+  ImageDescription: z.string().optional(),
+  Offset: z.string().optional(),
+  OffsetDigitized: z.string().optional(),
+  OffsetOriginal: z.string().optional(),
   Software: z.string().optional(),
+  Subject: z.array(z.string()).optional(),
   /* eslint-enable @typescript-eslint/naming-convention */
 });
 
 export type ExifData = z.infer<typeof exifDataSchema>;
 
-export const getExifDataAsync = async (
+export const formatExifDateTime = (dateTime: DateTime): string =>
+  dateTime.toFormat("yyyy:MM:dd' 'HH:mm:ss");
+
+export const formatExifOffset = (offsetMinutes: number): string => {
+  const sign = offsetMinutes < 0 ? "-" : "+";
+  const abs = Math.abs(offsetMinutes);
+  const hours = Math.floor(abs / 60)
+    .toString()
+    .padStart(2, "0");
+  const minutes = (abs % 60).toString().padStart(2, "0");
+
+  return `${sign}${hours}:${minutes}`;
+};
+
+export const readExifDataAsync = async (
   filePath: string,
 ): Promise<ExifData | undefined> => {
-  const fieldsToExtract = Object.keys(exifDataSchema.shape);
+  const fieldsToExtract = Object.entries(exifDataSchema.shape).map(
+    ([key, field]) => {
+      const inner = field instanceof z.ZodOptional ? field.unwrap() : field;
+      return inner instanceof z.ZodNumber ? `${key}#` : key;
+    },
+  );
   const result = await runCommandAsync(
     `exiftool -json -${fieldsToExtract.join(" -")} "${filePath}"`,
   );
@@ -28,4 +56,21 @@ export const getExifDataAsync = async (
   const [first] = z.array(exifDataSchema).parse(parsed);
 
   return first;
+};
+
+export const writeExifDataAsync = async (
+  filePath: string,
+  data: Partial<ExifData>,
+): Promise<void> => {
+  const fieldsToSet = entriesOf(data)
+    .filter(([, value]) => value !== undefined)
+    .flatMap(([key, value]) =>
+      Array.isArray(value)
+        ? value.map((v) => `-${key}=${v}`)
+        : [`-${key}=${value}`],
+    )
+    .map((flag) => `-overwrite_original_in_place ${flag}`)
+    .join(" ");
+
+  await runCommandAsync(`exiftool ${fieldsToSet} "${filePath}"`);
 };
