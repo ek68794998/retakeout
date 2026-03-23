@@ -1,8 +1,9 @@
-import { exec } from "node:child_process";
+import { exec, execFile } from "node:child_process";
 import { promisify } from "node:util";
 import z from "zod";
 
 const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 const shellErrorSchema = z.object({
   code: z.number().optional(),
@@ -25,11 +26,12 @@ export const commandExistsAsync = async (command: string): Promise<boolean> => {
   }
 };
 
-export const runCommandAsync = async (
+export const runCommandWithArgsAsync = async (
   command: string,
+  args: string[],
 ): Promise<ShellResult> => {
   try {
-    const { stderr, stdout } = await execAsync(command);
+    const { stderr, stdout } = await execFileAsync(command, args);
     return { exitCode: 0, stderr, stdout };
   } catch (e: unknown) {
     const error = shellErrorSchema.parse(e);

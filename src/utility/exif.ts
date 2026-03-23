@@ -1,7 +1,7 @@
 import type { DateTime } from "luxon";
 import z from "zod";
 import { entriesOf } from "./object.js";
-import { runCommandAsync } from "./shell.js";
+import { runCommandWithArgsAsync } from "./shell.js";
 
 const exifDataSchema = z.object({
   /* eslint-disable @typescript-eslint/naming-convention */
@@ -44,9 +44,11 @@ export const readExifDataAsync = async (
       return inner instanceof z.ZodNumber ? `${key}#` : key;
     },
   );
-  const result = await runCommandAsync(
-    `exiftool -json -${fieldsToExtract.join(" -")} "${filePath}"`,
-  );
+  const result = await runCommandWithArgsAsync("exiftool", [
+    "-json",
+    ...fieldsToExtract.map((f) => `-${f}`),
+    filePath,
+  ]);
 
   if (result.exitCode !== 0) {
     return undefined;
@@ -61,16 +63,20 @@ export const readExifDataAsync = async (
 export const writeExifDataAsync = async (
   filePath: string,
   data: Partial<ExifData>,
-): Promise<void> => {
-  const fieldsToSet = entriesOf(data)
+): Promise<boolean> => {
+  const fieldArgs = entriesOf(data)
     .filter(([, value]) => value !== undefined)
     .flatMap(([key, value]) =>
       Array.isArray(value)
         ? value.map((v) => `-${key}=${v}`)
         : [`-${key}=${value}`],
-    )
-    .map((flag) => `-overwrite_original_in_place ${flag}`)
-    .join(" ");
+    );
 
-  await runCommandAsync(`exiftool ${fieldsToSet} "${filePath}"`);
+  const result = await runCommandWithArgsAsync("exiftool", [
+    "-overwrite_original_in_place",
+    ...fieldArgs,
+    filePath,
+  ]);
+
+  return result.exitCode === 0;
 };
