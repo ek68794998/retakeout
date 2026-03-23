@@ -8,24 +8,16 @@ import {
   googlePhotosTakeoutMetadataSchema,
 } from "./models";
 
-describe("googlePhotos models", () => {
-  describe("googlePhotosTakeoutAlbumMetadataSchema", () => {
-    test("should validate a valid album metadata object", () => {
-      const metadata: unknown = JSON.parse(
-        MockGooglePhotosTakeoutAlbumMetadata,
-      );
-      expect(
-        googlePhotosTakeoutAlbumMetadataSchema.parse(metadata),
-      ).toBeTruthy();
-    });
+describe("googlePhotosTakeoutAlbumMetadataSchema", () => {
+  test("should validate a valid album metadata object", () => {
+    const metadata: unknown = JSON.parse(MockGooglePhotosTakeoutAlbumMetadata);
+    expect(googlePhotosTakeoutAlbumMetadataSchema.parse(metadata)).toBeTruthy();
   });
+});
 
-  describe("googlePhotosTakeoutMetadataSchema", () => {
-    test("should validate a valid media metadata object", () => {
-      const metadata: unknown = JSON.parse(
-        MockGooglePhotosTakeoutImageMetadata,
-      );
-      expect(googlePhotosTakeoutMetadataSchema.parse(metadata)).toBeTruthy();
-    });
+describe("googlePhotosTakeoutMetadataSchema", () => {
+  test("should validate a valid media metadata object", () => {
+    const metadata: unknown = JSON.parse(MockGooglePhotosTakeoutImageMetadata);
+    expect(googlePhotosTakeoutMetadataSchema.parse(metadata)).toBeTruthy();
   });
 });
