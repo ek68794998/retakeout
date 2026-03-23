@@ -8,6 +8,7 @@ import {
 } from "../utility/exif";
 import { invariant } from "../utility/invariant";
 import type {
+  GooglePhotosGeoData,
   GoogleTakeoutFileGroup,
   GoogleTakeoutFileNameInfo,
 } from "./models";
@@ -15,6 +16,7 @@ import type {
 export const EditedTag = "-edited";
 
 const duplicateFileNameMatcher = /(.*)(\(([0-9]+)\))$/;
+const geoEpsilon = 1e-9;
 const timeZone = "America/Los_Angeles"; // TODO
 
 export const cmpGoogleTakeoutFileNameInfo = (
@@ -82,7 +84,7 @@ export const generateExifData = (
   const dateTimeDigitizedToUse = creationTime;
   const dateTimeOriginalToUse = photoTakenTime;
 
-  const geoDataToUse = geoDataExif ?? geoData;
+  const geoDataToUse = resolveGeoData(geoData, geoDataExif);
 
   return {
     /* eslint-disable @typescript-eslint/naming-convention */
@@ -189,4 +191,15 @@ export const getIsPhotoEditedAsync = async (
 
   // Google Photos' editor uses Picasa as the Software field value.
   return software === "Picasa";
+};
+
+const resolveGeoData = (
+  geoData: GooglePhotosGeoData,
+  geoDataExif: GooglePhotosGeoData | undefined,
+): GooglePhotosGeoData | undefined => {
+  const raw = geoDataExif ?? geoData;
+  return Math.abs(raw.latitude) > geoEpsilon ||
+    Math.abs(raw.longitude) > geoEpsilon
+    ? raw
+    : undefined;
 };
