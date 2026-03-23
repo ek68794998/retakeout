@@ -1,5 +1,7 @@
 import { intro, note, outro } from "@clack/prompts";
+import { invariant } from "../utility/invariant";
 import { runCheckExifToolAdventureAsync } from "./checkExifTool";
+import { runChooseWorkflowAdventureAsync } from "./chooseWorkflow";
 import { runChooseZipDirectoryAdventureAsync } from "./chooseZipDirectory";
 import { runConfirmFolderAdventureAsync } from "./confirmFolder";
 import { runExtractZipFilesAdventureAsync } from "./extractZipFiles";
@@ -13,6 +15,26 @@ export const runMainAdventureAsync = async (): AdventurePromise => {
 
   if (exifToolResult.code !== "success") {
     return { code: exifToolResult.code };
+  }
+
+  const {
+    code: chooseWorkflowResultCode,
+    originalFiles,
+    workflow,
+  } = await runChooseWorkflowAdventureAsync();
+
+  if (chooseWorkflowResultCode !== "success") {
+    return { code: chooseWorkflowResultCode };
+  }
+
+  if (workflow === "hasOriginals") {
+    invariant(
+      originalFiles,
+      "originalFiles should be defined for hasOriginals workflow",
+    );
+
+    // TODO
+    return { code: "unexpectedErrors" };
   }
 
   const {

@@ -16,19 +16,30 @@ export const utimesAsync = promises.utimes;
 
 export const walkDirAsync = async (
   dirPath: string,
-  callback: (filePath: string) => Promise<void>,
+  onFile: (filePath: string) => Promise<void>,
+  onError?: (error: unknown) => void,
 ): Promise<string[]> => {
   const results: string[] = [];
-  const entries = await readDirAsync(dirPath, { withFileTypes: true });
+  let entries: fs.Dirent[];
+
+  try {
+    entries = await readDirAsync(dirPath, {
+      recursive: true,
+      withFileTypes: true,
+    });
+  } catch (e) {
+    onError?.(e);
+    return results;
+  }
+
   for (const entry of entries) {
     const fullPath = `${dirPath}/${entry.name}`;
-    await callback(fullPath);
-    if (entry.isDirectory()) {
-      const nested = await walkDirAsync(fullPath, callback);
-      results.push(...nested);
-    } else {
-      results.push(fullPath);
+    try {
+      await onFile(fullPath);
+    } catch (e) {
+      onError?.(e);
     }
   }
+
   return results;
 };
