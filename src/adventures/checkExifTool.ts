@@ -1,8 +1,8 @@
 import { note, outro } from "@clack/prompts";
 import { commandExistsAsync } from "../utility/shell";
-import type { AdventureFn } from "./models";
+import type { AdventurePromise } from "./models";
 
-export const runCheckExifToolAdventureAsync: AdventureFn<[]> = async () => {
+export const runCheckExifToolAdventureAsync = async (): AdventurePromise => {
   const exiftoolInstalled = await commandExistsAsync("exiftool");
 
   if (!exiftoolInstalled) {
@@ -11,8 +11,8 @@ export const runCheckExifToolAdventureAsync: AdventureFn<[]> = async () => {
       "Exiftool is not installed",
     );
     outro("Unable to continue.");
-    return "exifNotInstalled";
+    return { code: "exifNotInstalled" };
   }
 
-  return "success";
+  return { code: "success" };
 };

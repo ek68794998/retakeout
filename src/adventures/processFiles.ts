@@ -1,21 +1,22 @@
 import { spinner } from "@clack/prompts";
 import { processGooglePhotosTakeoutAsync } from "../googlePhotos/processor";
 import { formatNumber } from "../utility/number";
-import type { AdventureFn } from "./models";
+import type { AdventurePromise } from "./models";
 
-export const runProcessFilesAdventureAsync: AdventureFn<
-  [string, string[]]
-> = async (sourcePath, errorsOutput) => {
+export const runProcessFilesAdventureAsync = async (
+  sourcePath: string,
+): AdventurePromise<{ errors: string[] }> => {
   const walkSpinner = spinner();
   walkSpinner.start("Processing files...");
 
+  const errors: string[] = [];
   let albumCount = 0;
   let fileCount = 0;
   let photoFolderCount = 0;
 
   await processGooglePhotosTakeoutAsync(sourcePath, {
     error: ({ error, filePath }) => {
-      errorsOutput.push(`(ERROR) ${filePath}: ${error.message}`);
+      errors.push(`(ERROR) ${filePath}: ${error.message}`);
     },
     progress: ({ albums, files, photoFolders }) => {
       albumCount += albums ?? 0;
@@ -27,7 +28,7 @@ export const runProcessFilesAdventureAsync: AdventureFn<
       );
     },
     warning: ({ message }) => {
-      errorsOutput.push(`(WARNING) ${message}`);
+      errors.push(`(WARNING) ${message}`);
     },
   });
 
@@ -35,5 +36,5 @@ export const runProcessFilesAdventureAsync: AdventureFn<
     `Processed ${formatNumber(fileCount)} files across loose photo folders and ${formatNumber(albumCount)} albums.`,
   );
 
-  return "success";
+  return { code: "success", errors };
 };

@@ -3,8 +3,8 @@ import { runMainAdventureAsync } from "./adventures/main";
 import { ExitCodes } from "./constants/exitCodes";
 
 const mainAsync = async () => {
-  const exitCode = await runMainAdventureAsync();
-  exit(ExitCodes[exitCode]);
+  const { code } = await runMainAdventureAsync();
+  exit(ExitCodes[code]);
 };
 
 void mainAsync();

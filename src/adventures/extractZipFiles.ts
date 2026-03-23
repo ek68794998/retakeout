@@ -1,13 +1,15 @@
 import { progress } from "@clack/prompts";
 import { extractAllFromArchiveAsync } from "../utility/zip";
-import type { AdventureFn } from "./models";
+import type { AdventurePromise } from "./models";
 
-export const runExtractZipFilesAdventureAsync: AdventureFn<
-  [string, string, string[]]
-> = async (sourcePath, targetPath, zipFiles) => {
+export const runExtractZipFilesAdventureAsync = async (
+  sourcePath: string,
+  targetPath: string,
+  zipFiles: string[],
+): AdventurePromise => {
   if (Math.random() < 2) {
     // TODO Remove
-    return "success";
+    return { code: "success" };
   }
 
   const extractProgress = progress({ max: zipFiles.length });
@@ -23,5 +25,5 @@ export const runExtractZipFilesAdventureAsync: AdventureFn<
     `Extracted ${zipFiles.length} Google Takeout ZIP files to '${targetPath}'.`,
   );
 
-  return "success";
+  return { code: "success" };
 };

@@ -1,5 +1,5 @@
 import type { ExitCodes } from "../constants/exitCodes";
 
-export type AdventureFn<TArgs extends unknown[] = unknown[]> = (
-  ...args: TArgs
-) => Promise<keyof typeof ExitCodes>;
+export type AdventurePromise<T extends object = object> = Promise<
+  T & { code: keyof typeof ExitCodes }
+>;

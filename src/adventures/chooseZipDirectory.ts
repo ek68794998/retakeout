@@ -4,11 +4,12 @@ import { ZipFileRegex } from "../googlePhotos/constants";
 import { path } from "../prompts/path";
 import { readDirAsync } from "../utility/fs";
 import { getOs } from "../utility/os";
-import type { AdventureFn } from "./models";
+import type { AdventurePromise } from "./models";
 
-export const runChooseZipDirectoryAdventureAsync: AdventureFn<
-  [(p: string, z: string[]) => void]
-> = async (onSelect) => {
+export const runChooseZipDirectoryAdventureAsync = async (): AdventurePromise<{
+  selectedPath: string;
+  zipFiles: string[];
+}> => {
   const currentOs = getOs();
   const root = currentOs === "windows" ? "C:\\" : "~/";
 
@@ -25,7 +26,7 @@ export const runChooseZipDirectoryAdventureAsync: AdventureFn<
 
     if (isCancel(action)) {
       outro("Cancelled.");
-      return "cancelled";
+      return { code: "cancelled", selectedPath: "", zipFiles: [] };
     }
 
     selectedPath = String(action);
@@ -50,6 +51,5 @@ export const runChooseZipDirectoryAdventureAsync: AdventureFn<
     );
   }
 
-  onSelect(selectedPath, zipFiles);
-  return "success";
+  return { code: "success", selectedPath, zipFiles };
 };

@@ -3,61 +3,50 @@ import { runCheckExifToolAdventureAsync } from "./checkExifTool";
 import { runChooseZipDirectoryAdventureAsync } from "./chooseZipDirectory";
 import { runConfirmFolderAdventureAsync } from "./confirmFolder";
 import { runExtractZipFilesAdventureAsync } from "./extractZipFiles";
-import type { AdventureFn } from "./models";
+import type { AdventurePromise } from "./models";
 import { runProcessFilesAdventureAsync } from "./processFiles";
 
-export const runMainAdventureAsync: AdventureFn<[]> = async () => {
+export const runMainAdventureAsync = async (): AdventurePromise => {
   intro("Retakeout");
 
-  const exifToolExitCode = await runCheckExifToolAdventureAsync();
+  const exifToolResult = await runCheckExifToolAdventureAsync();
 
-  if (exifToolExitCode !== "success") {
-    return exifToolExitCode;
+  if (exifToolResult.code !== "success") {
+    return { code: exifToolResult.code };
   }
 
-  let selectedPath: string | undefined;
-  let zipFiles: string[] | undefined;
+  const {
+    code: chooseZipResultCode,
+    selectedPath,
+    zipFiles,
+  } = await runChooseZipDirectoryAdventureAsync();
 
-  const chooseZipExitCode = await runChooseZipDirectoryAdventureAsync(
-    (p, z) => {
-      selectedPath = p;
-      zipFiles = z;
-    },
-  );
-
-  if (chooseZipExitCode !== "success") {
-    return chooseZipExitCode;
+  if (chooseZipResultCode !== "success") {
+    return { code: chooseZipResultCode };
   }
 
-  if (!selectedPath || !zipFiles) {
-    return "unexpectedErrors";
-  }
+  const confirmResult = await runConfirmFolderAdventureAsync(zipFiles);
 
-  const confirmExitCode = await runConfirmFolderAdventureAsync(zipFiles);
-
-  if (confirmExitCode !== "success") {
-    return confirmExitCode;
+  if (confirmResult.code !== "success") {
+    return { code: confirmResult.code };
   }
 
   const extractToPath = `${selectedPath}/retakeout`;
-  const extractExitCode = await runExtractZipFilesAdventureAsync(
+  const extractResult = await runExtractZipFilesAdventureAsync(
     selectedPath,
     extractToPath,
     zipFiles,
   );
 
-  if (extractExitCode !== "success") {
-    return extractExitCode;
+  if (extractResult.code !== "success") {
+    return { code: extractResult.code };
   }
 
-  const errors: string[] = [];
-  const processExitCode = await runProcessFilesAdventureAsync(
-    extractToPath,
-    errors,
-  );
+  const { code: processResultCode, errors } =
+    await runProcessFilesAdventureAsync(extractToPath);
 
-  if (processExitCode !== "success") {
-    return processExitCode;
+  if (processResultCode !== "success") {
+    return { code: processResultCode };
   }
 
   if (errors.length > 0) {
@@ -68,5 +57,5 @@ export const runMainAdventureAsync: AdventureFn<[]> = async () => {
     `Completed ${errors.length > 0 ? `with ${errors.length} errors` : "successfully"}.`,
   );
 
-  return errors.length > 0 ? "unexpectedErrors" : "success";
+  return { code: errors.length > 0 ? "unexpectedErrors" : "success" };
 };
