@@ -1,0 +1,27 @@
+{
+  "title": "_234567890_234567890_234567890_2345.png",
+  "description": "",
+  "imageViews": "0",
+  "creationTime": {
+    "timestamp": "1773620878",
+    "formatted": "Mar 16, 2026, 12:27:58 AM UTC"
+  },
+  "photoTakenTime": {
+    "timestamp": "1765171182",
+    "formatted": "Dec 8, 2025, 5:19:42 AM UTC"
+  },
+  "geoData": {
+    "latitude": 0.0,
+    "longitude": 0.0,
+    "altitude": 0.0,
+    "latitudeSpan": 0.0,
+    "longitudeSpan": 0.0
+  },
+  "url": "https://photos.google.com/photo/<FAKEPATH>",
+  "googlePhotosOrigin": {
+    "webUpload": {
+      "computerUpload": {
+      }
+    }
+  }
+}
