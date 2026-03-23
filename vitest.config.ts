@@ -16,14 +16,20 @@ export default defineConfig({
       reporter: ["text", "html", "json"],
     },
     exclude: [...configDefaults.exclude, "**/build/**"],
-    globals: true,
     include: ["**/src/**/*.{test,spec}.?(c|m)[jt]s?(x)"],
     projects: [
       {
         test: {
           environment: "node",
-          include: ["**/*.{test,spec}.{ts,js}"],
-          name: "unit-ts",
+          include: ["**/*.e2e.{test,spec}.{ts,js}"],
+          name: "e2e",
+        },
+      },
+      {
+        test: {
+          environment: "node",
+          include: ["**/*.{test,spec}.{ts,js}", "!**/*.e2e.*"],
+          name: "unit",
         },
       },
     ],

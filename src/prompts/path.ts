@@ -3,7 +3,7 @@
 
 import { existsSync, lstatSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { autocomplete, CommonOptions } from "@clack/prompts";
+import { autocomplete, type CommonOptions } from "@clack/prompts";
 
 export interface PathOptions extends CommonOptions {
   directory?: boolean;

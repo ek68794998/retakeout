@@ -14,10 +14,11 @@ npx biome check --write . # Lint and auto-fix
 
 To run a single test file:
 ```bash
-npx vitest --no-watch src/googlePhotos/helpers.test.ts
+npm test -- src/googlePhotos/helpers.test.ts
 ```
 
 ## Testing notes
 
-- Tests use Vitest with `globals: true`, which exposes compatible globals (`vi.fn()`, `vi.mock()`, `describe`, `test`, `expect`). Tests are written in Jest/Vitest style.
+- Tests use Vitest (`vi.fn()`, `vi.mock()`, `describe()`, `test()`, `expect()`) with required `import { ... } from "vitest"`. Tests are written in Jest/Vitest style.
+- Tests should leverage `test.each` wherever possible to ensure that test logic is not repeated. When using `test.each`, a type parameter should be provided (e.g., `test.each<[string, string]>([ ['a', 'b' ], ...])`).
 - Google Takeout `formatted` timestamp strings use **non-breaking spaces** between time and AM/PM — the format string `"MMM d, yyyy, tt ZZZ"` in `types.ts` accounts for this.

@@ -29,6 +29,7 @@
       "**/*.json",
       "**/*.jsonc",
       "!**/package.json",
+      "!**/__tests__/**/*.json",
       "!./node_modules/**/*"
     ]
   },
@@ -71,7 +72,10 @@
       },
       "recommended": true,
       "style": {
-        "useImportType": "off"
+        "useImportType": {
+          "fix": "safe",
+          "level": "error"
+        }
       },
       "suspicious": {
         "noGlobalIsNan": "info",

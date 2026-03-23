@@ -1,0 +1,89 @@
+import { join as joinPath, parse as parsePath } from "node:path";
+import { writeExifDataAsync } from "../utility/exif";
+import { statAsync, walkDirAsync } from "../utility/fs";
+import type { Reporter } from "../utility/telemetry";
+import { AlbumMetadataFileName, PhotoLibraryDirectoryRegex } from "./constants";
+import { generateExifData } from "./helpers";
+import type { GoogleTakeoutFileGroup } from "./models";
+import { readTakeoutFolderAsync } from "./readers";
+
+export const processGooglePhotosTakeoutAsync = async (
+  containingDirectory: string,
+  reporter: Reporter,
+) => {
+  const albumFolders: string[] = [];
+  const photoFolders: string[] = [];
+
+  try {
+    await walkDirAsync(containingDirectory, async (filePath): Promise<void> => {
+      try {
+        const pathParts = parsePath(filePath);
+        const fileName = pathParts.base;
+
+        if (fileName === AlbumMetadataFileName) {
+          // All albums have a single metadata file.
+          albumFolders.push(pathParts.dir);
+          reporter.progress({ albums: 1 });
+          return;
+        }
+
+        const fileStats = await statAsync(filePath);
+
+        if (fileStats.isDirectory()) {
+          if (PhotoLibraryDirectoryRegex.exec(fileName)) {
+            photoFolders.push(filePath);
+            reporter.progress({ photoFolders: 1 });
+          }
+          return;
+        }
+
+        // Fall through: Anything that is not a directory or a metadata JSON file.
+      } catch (e) {
+        const error = e instanceof Error ? e : new Error(String(e));
+        reporter.error({ error, filePath });
+      }
+    });
+
+    const folderPaths = [...albumFolders, ...photoFolders];
+    const warnings: string[] = [];
+
+    for (const folderPath of folderPaths) {
+      const readResult = await readTakeoutFolderAsync(folderPath);
+
+      await Promise.all(
+        readResult.fileGroups.map((fg) =>
+          commitMetadataToExifAsync(fg, folderPath),
+        ),
+      );
+
+      reporter.progress({ files: readResult.fileGroups.length });
+      warnings.push(...readResult.warnings);
+    }
+
+    for (const warning of warnings) {
+      reporter.warning({ message: warning });
+    }
+  } catch (e) {
+    const error = e instanceof Error ? e : new Error(String(e));
+    reporter.error({ error, filePath: "(unknown)" });
+  }
+};
+
+const commitMetadataToExifAsync = async (
+  fileGroup: GoogleTakeoutFileGroup,
+  folderPath: string,
+) => {
+  const originalFileName = fileGroup.originalMedia.fileNameInfo.fileName;
+  const editedFileName = fileGroup.editedMedia?.fileNameInfo.fileName;
+
+  const exifDataToWrite = generateExifData(fileGroup);
+
+  for (const fileName of [originalFileName, editedFileName]) {
+    if (!fileName) {
+      continue;
+    }
+
+    const filePath = joinPath(folderPath, fileName);
+    await writeExifDataAsync(filePath, exifDataToWrite);
+  }
+};
