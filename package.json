@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsc --outDir dist",
     "lint": "biome check; eslint .",
-    "lint:fix": "biome format --write .",
+    "lint:fix": "biome format --write .; eslint . --fix",
     "start": "tsx src/index.ts",
     "test": "vitest --no-watch --project unit",
     "test:coverage": "vitest --coverage --no-watch",

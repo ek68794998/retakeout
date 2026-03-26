@@ -3,9 +3,8 @@ import { isCancel, outro, select, spinner } from "@clack/prompts";
 import type { OriginalMediaFile } from "../originalPhotos/models";
 import { indexOriginalPhotosAsync } from "../originalPhotos/readers";
 import { path } from "../prompts/path";
-import { getCrcHash } from "../utility/file";
-import { readFileAsync } from "../utility/fs";
 import { getRootDirectory } from "./helpers";
+import { runIndexOriginalsAdventureAsync } from "./indexOriginals";
 import type { AdventurePromise } from "./models";
 
 export const runChooseWorkflowAdventureAsync = async (): AdventurePromise<{
@@ -69,37 +68,7 @@ export const runChooseWorkflowAdventureAsync = async (): AdventurePromise<{
     originalFileMap[file.name] = file;
   }
 
-  indexingSpinner.stop(`Found ${originalFiles.length} media files.`);
+  const indexingResult = await runIndexOriginalsAdventureAsync(pathResult);
 
-  if (duplicateMediaFiles.length) {
-    log.warning(`Duplicate file names found: ${duplicateMediaFiles.length}`);
-
-    for (const [first, second] of duplicateMediaFiles) {
-      const firstContent = await readFileAsync(first.path);
-      const firstCrc = getCrcHash(firstContent);
-
-      const secondContent = await readFileAsync(second.path);
-      const secondCrc = getCrcHash(secondContent);
-
-      log.warning(
-        `Name: ${first.name}\nCRCs ${firstCrc === secondCrc ? "match" : "do not match"}\n${first.path} (${firstCrc})\nAlso at: ${second.path} (${secondCrc})`,
-      );
-    }
-
-    const shouldContinue = await confirm({
-      message: `If you continue, any Google Takeout metadata files referencing these duplicates will not be able to be resolved to the correct original. Proceed?`,
-    });
-
-    return {
-      code:
-        isCancel(shouldContinue) || !shouldContinue ? "cancelled" : "success",
-      duplicateFileNames: new Set(
-        duplicateMediaFiles.map(([first]) => first.name),
-      ),
-      originalFileMap,
-      workflow,
-    };
-  }
-
-  return { code: "success", originalFileMap, workflow };
+  return { ...indexingResult, workflow };
 };
