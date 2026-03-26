@@ -1,4 +1,5 @@
 import fs, { promises } from "node:fs";
+import { join as joinPath } from "node:path";
 import util from "node:util";
 
 export const existsAsync = util.promisify(fs.exists);
@@ -20,24 +21,27 @@ export const walkDirAsync = async (
   onError?: (error: unknown) => void,
 ): Promise<string[]> => {
   const results: string[] = [];
-  let entries: fs.Dirent[];
 
+  let entries: fs.Dirent[];
   try {
-    entries = await readDirAsync(dirPath, {
-      recursive: true,
-      withFileTypes: true,
-    });
+    entries = await readDirAsync(dirPath, { withFileTypes: true });
   } catch (e) {
     onError?.(e);
     return results;
   }
 
   for (const entry of entries) {
-    const fullPath = `${dirPath}/${entry.name}`;
-    try {
-      await onFile(fullPath);
-    } catch (e) {
-      onError?.(e);
+    const fullPath = joinPath(dirPath, entry.name);
+    if (entry.isDirectory()) {
+      const subResults = await walkDirAsync(fullPath, onFile, onError);
+      results.push(...subResults);
+    } else {
+      try {
+        await onFile(fullPath);
+        results.push(fullPath);
+      } catch (e) {
+        onError?.(e);
+      }
     }
   }
 

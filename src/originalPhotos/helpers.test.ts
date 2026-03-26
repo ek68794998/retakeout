@@ -4,7 +4,10 @@ import { isSupportedMediaFile } from "./helpers";
 describe("isSupportedMediaFile", () => {
   test.each<[string, boolean]>([
     // Supported types (lowercase)
+    ["photo.jpg", true],
     ["photo.jpeg", true],
+    ["photo.heif", true],
+    ["photo.heic", true],
     ["photo.png", true],
     ["photo.gif", true],
     ["photo.webp", true],

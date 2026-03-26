@@ -1,3 +1,5 @@
+import { basename } from "node:path";
+import { DateTime } from "luxon";
 import { statAsync, walkDirAsync } from "../utility/fs";
 import { isSupportedMediaFile } from "./helpers";
 import type { OriginalMediaFile } from "./models";
@@ -8,17 +10,34 @@ export const indexOriginalPhotosAsync = async (
   const files: OriginalMediaFile[] = [];
 
   await walkDirAsync(containingDirectory, async (filePath) => {
-    if (!isSupportedMediaFile(filePath)) {
+    const isMedia = isSupportedMediaFile(filePath);
+
+    if (!isMedia) {
       return;
     }
 
-    const fileStats = await statAsync(filePath);
+    let createdTime: DateTime | undefined;
+    let modifiedTime: DateTime | undefined;
 
-    if (fileStats.isDirectory()) {
-      return;
+    try {
+      const fileStats = await statAsync(filePath);
+
+      if (fileStats.isDirectory()) {
+        return;
+      }
+
+      createdTime = DateTime.fromMillis(fileStats.birthtimeMs);
+      modifiedTime = DateTime.fromMillis(fileStats.mtimeMs);
+    } catch (e) {
+      console.error(e);
     }
 
-    files.push({ path: filePath });
+    files.push({
+      createdTime,
+      modifiedTime,
+      name: basename(filePath),
+      path: filePath,
+    });
   });
 
   return files;
