@@ -1,5 +1,5 @@
-import { confirm, isCancel, log, outro, select, spinner } from "@clack/prompts";
-import os from "os";
+import os from "node:os";
+import { isCancel, outro, select, spinner } from "@clack/prompts";
 import type { OriginalMediaFile } from "../originalPhotos/models";
 import { indexOriginalPhotosAsync } from "../originalPhotos/readers";
 import { path } from "../prompts/path";

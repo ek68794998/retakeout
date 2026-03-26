@@ -155,6 +155,8 @@ export default [
   },
   {
     ignores: [
+      "_local/**",
+      ".github/**",
       "coverage/**",
       "dist/**",
       "*.config.mjs",
