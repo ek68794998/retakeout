@@ -1,63 +1,74 @@
-import { confirm, isCancel, log, spinner } from "@clack/prompts";
+import { confirm, isCancel, spinner } from "@clack/prompts";
 import type { OriginalMediaFile } from "../originalPhotos/models";
 import { indexOriginalPhotosAsync } from "../originalPhotos/readers";
-import { getCrcHash } from "../utility/file";
-import { readFileAsync } from "../utility/fs";
+import { fslog } from "../utility/fslog";
+import { formatNumber } from "../utility/number";
+import { entriesOf } from "../utility/object";
 import type { AdventurePromise } from "./models";
 
 export const runIndexOriginalsAdventureAsync = async (
-  containingDirectory: string,
+  originalsDirectory: string,
 ): AdventurePromise<{
-  duplicateFileNames: Set<string>;
-  originalFileMap: Record<string, OriginalMediaFile>;
+  originalFileMap: Record<string, OriginalMediaFile[]>;
 }> => {
   const indexingSpinner = spinner();
-  indexingSpinner.start("Checking for ZIP files...");
+  indexingSpinner.start("Scanning for original media files");
 
-  const originalFiles = await indexOriginalPhotosAsync(containingDirectory);
-  const originalFileMap: Record<string, OriginalMediaFile> = {};
+  const originalFiles = await indexOriginalPhotosAsync(originalsDirectory);
+  const originalFileMap: Record<string, OriginalMediaFile[]> = {};
 
-  const duplicateMediaFiles: [OriginalMediaFile, OriginalMediaFile][] = [];
+  let duplicateCount = 0;
 
   for (const file of originalFiles) {
-    const firstInstance = originalFileMap[file.name];
-    if (firstInstance) {
-      duplicateMediaFiles.push([firstInstance, file]);
+    if (file.name in originalFileMap) {
+      duplicateCount++;
     }
 
-    originalFileMap[file.name] = file;
+    const fileMapEntry = originalFileMap[file.name] ?? [];
+    fileMapEntry.push(file);
+
+    originalFileMap[file.name] = fileMapEntry;
   }
 
-  indexingSpinner.stop(`Found ${originalFiles.length} media files.`);
+  if (duplicateCount) {
+    indexingSpinner.message(
+      `Found ${formatNumber(originalFiles.length)} media files, of which ${formatNumber(duplicateCount)} are duplicates; writing to log file`,
+    );
 
-  if (duplicateMediaFiles.length) {
-    log.warning(`Duplicate file names found: ${duplicateMediaFiles.length}`);
+    fslog.startBuffering();
 
-    for (const [first, second] of duplicateMediaFiles) {
-      const firstContent = await readFileAsync(first.path);
-      const firstCrc = getCrcHash(firstContent);
+    for (const [fileName, files] of entriesOf(originalFileMap)) {
+      if (files.length <= 1) {
+        continue;
+      }
 
-      const secondContent = await readFileAsync(second.path);
-      const secondCrc = getCrcHash(secondContent);
+      const logLines = [
+        `Name: ${fileName}`,
+        ...files.map((file) => `  - ${file.path}`),
+      ];
 
-      log.warning(
-        `Name: ${first.name}\nCRCs ${firstCrc === secondCrc ? "match" : "do not match"}\n${first.path} (${firstCrc})\nAlso at: ${second.path} (${secondCrc})`,
-      );
+      fslog.warning(logLines.join("\n"));
     }
 
+    fslog.stopBuffering();
+    indexingSpinner.stop(
+      `Scanned ${formatNumber(originalFiles.length)} media files and found ${formatNumber(duplicateCount)} duplicates.`,
+    );
+
     const shouldContinue = await confirm({
-      message: `If you continue, any Google Takeout metadata files referencing these duplicates will not be able to be resolved to the correct original. Proceed?`,
+      message: `You can continue, but any Google Takeout metadata files that reference these duplicates will cause the process to be halted. Proceed?`,
     });
 
     return {
       code:
         isCancel(shouldContinue) || !shouldContinue ? "cancelled" : "success",
-      duplicateFileNames: new Set(
-        duplicateMediaFiles.map(([first]) => first.name),
-      ),
       originalFileMap,
     };
   }
 
-  return { code: "success", duplicateFileNames: new Set(), originalFileMap };
+  indexingSpinner.stop(
+    `Scanned ${formatNumber(originalFiles.length)} media files and found no duplicates.`,
+  );
+
+  return { code: "success", originalFileMap };
 };

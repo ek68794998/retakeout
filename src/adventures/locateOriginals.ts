@@ -1,15 +1,11 @@
 import os from "node:os";
-import { isCancel, outro, spinner } from "@clack/prompts";
-import type { OriginalMediaFile } from "../originalPhotos/models";
-import { indexOriginalPhotosAsync } from "../originalPhotos/readers";
+import { isCancel, outro } from "@clack/prompts";
 import { path } from "../prompts/path";
 import { getRootDirectory } from "./helpers";
-import { runIndexOriginalsAdventureAsync } from "./indexOriginals";
 import type { AdventurePromise } from "./models";
 
 export const runLocateOriginalsAdventureAsync = async (): AdventurePromise<{
-  duplicateFileNames: Set<string>;
-  originalFileMap: Record<string, OriginalMediaFile>;
+  originalsFolderPath: string;
 }> => {
   const root = getRootDirectory();
   const pathResult = await path({
@@ -25,22 +21,5 @@ export const runLocateOriginalsAdventureAsync = async (): AdventurePromise<{
     return { code: "cancelled" };
   }
 
-  const indexingSpinner = spinner();
-  indexingSpinner.start("Checking for ZIP files...");
-
-  const originalFiles = await indexOriginalPhotosAsync(pathResult);
-  const originalFileMap: Record<string, OriginalMediaFile> = {};
-
-  const duplicateMediaFiles: [OriginalMediaFile, OriginalMediaFile][] = [];
-
-  for (const file of originalFiles) {
-    const firstInstance = originalFileMap[file.name];
-    if (firstInstance) {
-      duplicateMediaFiles.push([firstInstance, file]);
-    }
-
-    originalFileMap[file.name] = file;
-  }
-
-  return runIndexOriginalsAdventureAsync(pathResult);
+  return { code: "success", originalsFolderPath: pathResult };
 };
