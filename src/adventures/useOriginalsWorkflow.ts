@@ -28,7 +28,7 @@ export const runUseOriginalsWorkflowAdventureAsync = async (
 
   const takeoutMediaFilesMappedToOriginal: string[] = [];
   const takeoutMediaFilesMappedToOriginalWithDuplicate: string[] = [];
-  const takeoutMediaFilesWithNoOriginalButExactMatch: string[] = [];
+  const takeoutMediaFilesWithExactMatch: string[] = [];
   const takeoutMediaFilesWithNoOriginalOrExactMatch: string[] = [];
 
   for (const metadataFile of metadataFiles) {
@@ -36,7 +36,7 @@ export const runUseOriginalsWorkflowAdventureAsync = async (
     const originalFiles = originalFileMap[fileName];
 
     if (metadataFile.hasExactFileNameMatch) {
-      takeoutMediaFilesWithNoOriginalButExactMatch.push(fileName);
+      takeoutMediaFilesWithExactMatch.push(fileName);
       continue;
     }
 
@@ -66,21 +66,21 @@ export const runUseOriginalsWorkflowAdventureAsync = async (
   let isHalted = false;
 
   const logMessages = [
-    "Metadata files in the Google Takeout directory were able to be linked as follows:",
+    "Metadata files in the Google Takeout directory were able to be linked to media as follows:",
+    takeoutMediaFilesWithExactMatch.length > 0 &&
+      `  ✓ ${formatNumber(takeoutMediaFilesWithExactMatch.length)} cleanly match a Takeout file name in the same folder.`,
     takeoutMediaFilesMappedToOriginal.length > 0 &&
-      `  ✓ ${formatNumber(takeoutMediaFilesMappedToOriginal.length)} cleanly match an original file.`,
-    takeoutMediaFilesWithNoOriginalButExactMatch.length > 0 &&
-      `  ✓ ${formatNumber(takeoutMediaFilesWithNoOriginalButExactMatch.length)} have no original, but cleanly match a Takeout file name.`,
+      `  ✓ ${formatNumber(takeoutMediaFilesMappedToOriginal.length)} cleanly match an original file name.`,
     takeoutMediaFilesWithNoOriginalOrExactMatch.length > 0 &&
-      `  ✗ ${formatNumber(takeoutMediaFilesWithNoOriginalOrExactMatch.length)} have neither an original nor a clean file name match.`,
+      `  ✗ ${formatNumber(takeoutMediaFilesWithNoOriginalOrExactMatch.length)} match neither an original nor a Takeout file name cleanly.`,
     takeoutMediaFilesMappedToOriginalWithDuplicate.length > 0 &&
-      `  ✗ ${formatNumber(takeoutMediaFilesMappedToOriginalWithDuplicate.length)} match an original file with a duplicate name and non-matching CRC.`,
+      `  ✗ ${formatNumber(takeoutMediaFilesMappedToOriginalWithDuplicate.length)} match an original file name, but which has multiple copies with different checksums.`,
   ];
 
   log.info(logMessages.filter(Boolean).join("\n"));
 
   if (takeoutMediaFilesWithNoOriginalOrExactMatch.length > 0) {
-    let warning = `The following metadata files point to media files that do not have a corresponding original:`;
+    let warning = `The following media files are referenced but no corresponding original was found:`;
 
     for (const mediaFileName of takeoutMediaFilesWithNoOriginalOrExactMatch) {
       warning += `\n  - ${mediaFileName}`;
@@ -91,7 +91,7 @@ export const runUseOriginalsWorkflowAdventureAsync = async (
   }
 
   if (takeoutMediaFilesMappedToOriginalWithDuplicate.length > 0) {
-    let warning = `The following metadata files point to pre-upload media files which share names but have different checksums:`;
+    let warning = `There are multiple copies of the following referenced media files, each with a different checksum:`;
 
     for (const mediaFileName of takeoutMediaFilesMappedToOriginalWithDuplicate) {
       warning += `\n  - ${mediaFileName}`;
@@ -111,7 +111,7 @@ export const runUseOriginalsWorkflowAdventureAsync = async (
   const { code: deleteTakeoutMediaResultCode } =
     await runDeleteTakeoutMediaAdventureAsync(
       takeoutFolder,
-      takeoutMediaFilesWithNoOriginalButExactMatch,
+      takeoutMediaFilesWithExactMatch,
     );
 
   if (deleteTakeoutMediaResultCode !== "success") {
