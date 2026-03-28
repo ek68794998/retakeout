@@ -8,6 +8,7 @@ import {
   getFileNameInfo,
   getFileNameMaxLength,
   getIsPhotoEditedAsync,
+  hasExactFileNameMatchAsync,
 } from "./helpers";
 import {
   type GoogleTakeoutFolder,
@@ -67,9 +68,12 @@ export const readTakeoutFolderAsync = async (
       continue;
     }
 
+    const data = googlePhotosTakeoutMetadataSchema.parse(jsonContent);
+
     metadataFiles.push({
-      data: googlePhotosTakeoutMetadataSchema.parse(jsonContent),
+      data,
       fileNameInfo,
+      hasExactFileNameMatch: await hasExactFileNameMatchAsync(folderPath, data),
     });
   }
 

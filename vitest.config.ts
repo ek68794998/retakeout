@@ -16,19 +16,22 @@ export default defineConfig({
       reporter: ["text", "html", "json"],
     },
     exclude: [...configDefaults.exclude, "**/build/**"],
-    include: ["**/src/**/*.{test,spec}.?(c|m)[jt]s?(x)"],
+    include: ["**/src/**/*.{test,spec}.?(c|m)ts?(x)"],
+    onConsoleLog(log, type) {
+      throw new Error(`Unexpected console.${type}: ${log}`);
+    },
     projects: [
       {
         test: {
           environment: "node",
-          include: ["**/*.e2e.{test,spec}.{ts,js}"],
+          include: ["**/*.e2e.{test,spec}.ts"],
           name: "e2e",
         },
       },
       {
         test: {
           environment: "node",
-          include: ["**/*.{test,spec}.{ts,js}", "!**/*.e2e.*"],
+          include: ["**/*.{test,spec}.ts", "!**/*.e2e.*"],
           name: "unit",
         },
       },

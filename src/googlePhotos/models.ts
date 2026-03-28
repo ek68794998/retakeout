@@ -10,6 +10,7 @@ export interface GoogleTakeoutMediaFile {
 export interface GoogleTakeoutMetadataFile {
   data: GooglePhotosTakeoutMetadata;
   fileNameInfo: GoogleTakeoutFileNameInfo;
+  hasExactFileNameMatch: boolean;
 }
 
 export interface GoogleTakeoutFileGroup {

@@ -1,4 +1,4 @@
-import { parse as parsePath } from "node:path";
+import { join as joinPath, parse as parsePath } from "node:path";
 import { DateTime } from "luxon";
 import {
   type ExifData,
@@ -6,9 +6,11 @@ import {
   formatExifOffset,
   readExifDataAsync,
 } from "../utility/exif";
+import { existsAsync } from "../utility/fs";
 import { invariant } from "../utility/invariant";
 import type {
   GooglePhotosGeoData,
+  GooglePhotosTakeoutMetadata,
   GoogleTakeoutFileGroup,
   GoogleTakeoutFileNameInfo,
 } from "./models";
@@ -180,7 +182,7 @@ export const getFileNameMaxLength = (fileNameOrExtension: string): number => {
   const extension = fileNameOrExtension.substring(startIndex);
 
   // It's 47 for .jpg files, 46 for .json files.
-  return 50 - (extension.length || 0);
+  return 50 - extension.length;
 };
 
 export const getIsPhotoEditedAsync = async (
@@ -191,6 +193,19 @@ export const getIsPhotoEditedAsync = async (
 
   // Google Photos' editor uses Picasa as the Software field value.
   return software === "Picasa";
+};
+
+export const hasExactFileNameMatchAsync = async (
+  containingDirectory: string,
+  metadata: GooglePhotosTakeoutMetadata,
+): Promise<boolean> => {
+  const { ext: nameExt, name: nameRoot } = parsePath(metadata.title);
+  const mediaFileMaxBaseLength = getFileNameMaxLength(nameExt);
+
+  return (
+    nameRoot.length < mediaFileMaxBaseLength &&
+    (await existsAsync(joinPath(containingDirectory, metadata.title)))
+  );
 };
 
 const resolveGeoData = (
