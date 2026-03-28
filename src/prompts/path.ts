@@ -63,7 +63,8 @@ export const path = (opts: PathOptions) => {
           })
           .filter(
             ({ isDirectory, path }) =>
-              path.startsWith(prefix) && !isDirectory === hideDirectories,
+              path.toLowerCase().startsWith(prefix.toLowerCase()) &&
+              !isDirectory === hideDirectories,
           );
 
         if (userInputExists) {
