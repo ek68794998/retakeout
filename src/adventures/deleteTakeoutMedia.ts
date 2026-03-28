@@ -11,7 +11,7 @@ export const runDeleteTakeoutMediaAdventureAsync = async (
   const doNotDelete = new Set(doNotDeleteList);
 
   const deleteProgress = spinner();
-  deleteProgress.start("Deleting Google Takeout media files...");
+  deleteProgress.start("Deleting Google Takeout media files");
 
   let deletedCount = 0;
 

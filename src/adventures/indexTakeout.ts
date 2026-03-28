@@ -19,7 +19,7 @@ export const runIndexTakeoutAdventureAsync = async (
   metadataFiles: GoogleTakeoutMetadataFile[];
 }> => {
   const indexProgress = progress();
-  indexProgress.start("Deleting Google Takeout media files...");
+  indexProgress.start("Deleting Google Takeout media files");
 
   const metadataFiles: GoogleTakeoutMetadataFile[] = [];
   let indexedCount = 0;
@@ -42,6 +42,7 @@ export const runIndexTakeoutAdventureAsync = async (
 
     metadataFiles.push({
       data: metadata,
+      directoryPath: fileDirectory,
       fileNameInfo: getFileNameInfo(fileName),
       hasExactFileNameMatch: await hasExactFileNameMatchAsync(
         fileDirectory,

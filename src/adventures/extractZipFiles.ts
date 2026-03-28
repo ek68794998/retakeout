@@ -9,7 +9,7 @@ export const runExtractZipFilesAdventureAsync = async (
   zipFiles: string[],
 ): AdventurePromise => {
   const extractProgress = progress({ max: zipFiles.length });
-  extractProgress.start("Extracting ZIP files...");
+  extractProgress.start("Extracting ZIP files");
 
   for (const zipFile of zipFiles) {
     extractProgress.message(`Extracting ${zipFile}...`);

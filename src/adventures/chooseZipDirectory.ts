@@ -32,7 +32,7 @@ export const runChooseZipDirectoryAdventureAsync = async (): AdventurePromise<{
     selectedPath = pathResult;
 
     const readDirSpinner = spinner();
-    readDirSpinner.start("Checking for ZIP files...");
+    readDirSpinner.start("Checking for ZIP files");
 
     const allFiles = await readDirAsync(selectedPath);
     zipFiles = allFiles.filter((file) => ZipFileRegex.test(file));

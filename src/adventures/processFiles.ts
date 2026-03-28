@@ -7,7 +7,7 @@ export const runProcessFilesAdventureAsync = async (
   sourcePath: string,
 ): AdventurePromise<{ errors: string[] }> => {
   const walkSpinner = spinner();
-  walkSpinner.start("Processing files...");
+  walkSpinner.start("Processing files");
 
   const errors: string[] = [];
   let albumCount = 0;
