@@ -27,7 +27,7 @@ export const runDeleteTakeoutMediaAdventureAsync = async (
       return;
     }
 
-    deleteProgress.message(`Deleting ${fileName}...`);
+    deleteProgress.message(`Deleting ${fileName}`);
 
     await rmAsync(filePath);
 

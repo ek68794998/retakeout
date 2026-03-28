@@ -12,7 +12,7 @@ export const runExtractZipFilesAdventureAsync = async (
   extractProgress.start("Extracting ZIP files");
 
   for (const zipFile of zipFiles) {
-    extractProgress.message(`Extracting ${zipFile}...`);
+    extractProgress.message(`Extracting ${zipFile}`);
     await extractAllFromArchiveAsync(`${sourcePath}/${zipFile}`, targetPath);
     extractProgress.advance(1);
   }

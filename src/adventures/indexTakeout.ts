@@ -1,5 +1,5 @@
 import { basename, dirname } from "node:path";
-import { progress } from "@clack/prompts";
+import { spinner } from "@clack/prompts";
 import { AlbumMetadataFileName } from "../googlePhotos/constants";
 import {
   getFileNameInfo,
@@ -18,7 +18,7 @@ export const runIndexTakeoutAdventureAsync = async (
 ): AdventurePromise<{
   metadataFiles: GoogleTakeoutMetadataFile[];
 }> => {
-  const indexProgress = progress();
+  const indexProgress = spinner();
   indexProgress.start("Deleting Google Takeout media files");
 
   const metadataFiles: GoogleTakeoutMetadataFile[] = [];
@@ -33,7 +33,7 @@ export const runIndexTakeoutAdventureAsync = async (
       return;
     }
 
-    indexProgress.message(`Checking ${fileName}...`);
+    indexProgress.message(`Checking ${fileName}`);
 
     const fileDirectory = dirname(filePath);
     const fileContent = await readFileAsync(filePath, "utf8");
@@ -50,7 +50,6 @@ export const runIndexTakeoutAdventureAsync = async (
       ),
     });
 
-    indexProgress.advance(1);
     indexedCount++;
   });
 
