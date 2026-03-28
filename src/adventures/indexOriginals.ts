@@ -1,4 +1,4 @@
-import { confirm, isCancel, spinner } from "@clack/prompts";
+import { spinner } from "@clack/prompts";
 import type { OriginalMediaFile } from "../originalPhotos/models";
 import { indexOriginalPhotosAsync } from "../originalPhotos/readers";
 import { fslog } from "../utility/fslog";
@@ -54,21 +54,11 @@ export const runIndexOriginalsAdventureAsync = async (
     indexingSpinner.stop(
       `Scanned ${formatNumber(originalFiles.length)} media files and found ${formatNumber(duplicateCount)} duplicates.`,
     );
-
-    const shouldContinue = await confirm({
-      message: `You can continue, but any Google Takeout metadata files that reference these duplicates will cause the process to be halted. Proceed?`,
-    });
-
-    return {
-      code:
-        isCancel(shouldContinue) || !shouldContinue ? "cancelled" : "success",
-      originalFileMap,
-    };
+  } else {
+    indexingSpinner.stop(
+      `Scanned ${formatNumber(originalFiles.length)} media files and found no duplicates.`,
+    );
   }
-
-  indexingSpinner.stop(
-    `Scanned ${formatNumber(originalFiles.length)} media files and found no duplicates.`,
-  );
 
   return { code: "success", originalFileMap };
 };

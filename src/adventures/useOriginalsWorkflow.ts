@@ -1,7 +1,8 @@
 import { join as joinPath } from "node:path";
-import { log, outro, progress } from "@clack/prompts";
-import { getCrcHash } from "../utility/file";
-import { copyFileAsync, existsAsync, readFileAsync } from "../utility/fs";
+import { isCancel, log, outro, progress, select } from "@clack/prompts";
+import { toError } from "../utility/error";
+import { copyFileAsync, existsAsync } from "../utility/fs";
+import { getImagePerceptualHashAsync } from "../utility/image";
 import { formatNumber } from "../utility/number";
 import { runDeleteTakeoutMediaAdventureAsync } from "./deleteTakeoutMedia";
 import { runIndexOriginalsAdventureAsync } from "./indexOriginals";
@@ -31,39 +32,63 @@ export const runUseOriginalsWorkflowAdventureAsync = async (
   const takeoutMediaFilesWithExactMatch: string[] = [];
   const takeoutMediaFilesWithNoOriginalOrExactMatch: string[] = [];
 
+  const matchingSpinner = progress({
+    max: metadataFiles.length,
+  });
+  matchingSpinner.start(
+    "Finding best media matches for Takeout metadata files",
+  );
+
   for (const metadataFile of metadataFiles) {
+    matchingSpinner.advance(1);
+
     const fileName = metadataFile.data.title;
     const originalFiles = originalFileMap[fileName];
 
     if (metadataFile.hasExactFileNameMatch) {
+      matchingSpinner.message(
+        `Found exact file match in Takeout for ${fileName}`,
+      );
       takeoutMediaFilesWithExactMatch.push(fileName);
       continue;
     }
 
     if (originalFiles) {
       if (originalFiles.length > 1) {
+        matchingSpinner.message(
+          `Found multiple matches for ${fileName}; checking image contents`,
+        );
+
         const crcs = new Set<string>();
 
         for (const originalFile of originalFiles) {
-          const content = await readFileAsync(originalFile.path);
-          const crc = getCrcHash(content);
+          const crc = await getImagePerceptualHashAsync(originalFile.path, {
+            threshold: 2,
+          });
           crcs.add(crc);
         }
 
         if (crcs.size > 1) {
+          matchingSpinner.message(
+            `Found ${formatNumber(crcs.size)} file matches for ${fileName}`,
+          );
           takeoutMediaFilesMappedToOriginalWithDuplicate.push(fileName);
           continue;
         }
       }
 
+      matchingSpinner.message(
+        `Found single original file match for ${fileName}`,
+      );
       takeoutMediaFilesMappedToOriginal.push(fileName);
       continue;
     }
 
+    matchingSpinner.message(`Unable to find any match for ${fileName}`);
     takeoutMediaFilesWithNoOriginalOrExactMatch.push(fileName);
   }
 
-  let isHalted = false;
+  matchingSpinner.stop("Finished matching metadata files to media");
 
   const logMessages = [
     "Metadata files in the Google Takeout directory were able to be linked to media as follows:",
@@ -71,41 +96,62 @@ export const runUseOriginalsWorkflowAdventureAsync = async (
       `  ✓ ${formatNumber(takeoutMediaFilesWithExactMatch.length)} cleanly match a Takeout file name in the same folder.`,
     takeoutMediaFilesMappedToOriginal.length > 0 &&
       `  ✓ ${formatNumber(takeoutMediaFilesMappedToOriginal.length)} cleanly match an original file name.`,
+    takeoutMediaFilesMappedToOriginalWithDuplicate.length > 0 &&
+      `  ⚠ ${formatNumber(takeoutMediaFilesMappedToOriginalWithDuplicate.length)} match an original file name, but which has multiple copies with different checksums.`,
     takeoutMediaFilesWithNoOriginalOrExactMatch.length > 0 &&
       `  ✗ ${formatNumber(takeoutMediaFilesWithNoOriginalOrExactMatch.length)} match neither an original nor a Takeout file name cleanly.`,
-    takeoutMediaFilesMappedToOriginalWithDuplicate.length > 0 &&
-      `  ✗ ${formatNumber(takeoutMediaFilesMappedToOriginalWithDuplicate.length)} match an original file name, but which has multiple copies with different checksums.`,
   ];
 
   log.info(logMessages.filter(Boolean).join("\n"));
 
   if (takeoutMediaFilesWithNoOriginalOrExactMatch.length > 0) {
-    let warning = `The following media files are referenced but no corresponding original was found:`;
+    let message = `The following media files are referenced but no matching file was found:`;
 
+    takeoutMediaFilesWithNoOriginalOrExactMatch.sort();
     for (const mediaFileName of takeoutMediaFilesWithNoOriginalOrExactMatch) {
-      warning += `\n  - ${mediaFileName}`;
+      message += `\n  - ${mediaFileName}`;
     }
 
-    log.error(warning);
-    isHalted = true;
-  }
+    log.error(message);
 
-  if (takeoutMediaFilesMappedToOriginalWithDuplicate.length > 0) {
-    let warning = `There are multiple copies of the following referenced media files, each with a different checksum:`;
-
-    for (const mediaFileName of takeoutMediaFilesMappedToOriginalWithDuplicate) {
-      warning += `\n  - ${mediaFileName}`;
-    }
-
-    log.error(warning);
-    isHalted = true;
-  }
-
-  if (isHalted) {
     outro(
       "Linking of metadata files to originals cannot proceed, as it would lead to data loss.",
     );
     return { code: "unexpectedErrors" };
+  }
+
+  if (takeoutMediaFilesMappedToOriginalWithDuplicate.length > 0) {
+    let message = `There are multiple copies of the following referenced media files, each with a different checksum:`;
+
+    takeoutMediaFilesMappedToOriginalWithDuplicate.sort();
+    for (const mediaFileName of takeoutMediaFilesMappedToOriginalWithDuplicate) {
+      message += `\n  - ${mediaFileName}`;
+    }
+
+    log.warning(message);
+
+    const howToResolveDuplicates = await select({
+      message: "How would you like to handle these duplicates?",
+      options: [
+        {
+          label:
+            "Use the first duplicate found (best if the originals contain copies)",
+          value: "useFirst",
+        },
+        {
+          label: "Cancel the operation (avoids any data loss)",
+          value: "abort",
+        },
+      ],
+    });
+
+    if (
+      isCancel(howToResolveDuplicates) ||
+      howToResolveDuplicates === "abort"
+    ) {
+      outro("Aborting.");
+      return { code: "cancelled" };
+    }
   }
 
   const { code: deleteTakeoutMediaResultCode } =
@@ -146,8 +192,10 @@ export const runUseOriginalsWorkflowAdventureAsync = async (
 
       await copyFileAsync(originalFile.path, expectedMediaFilePath);
     } catch (e) {
-      const error = e instanceof Error ? e : new Error(String(e));
-      errors.push(`Unexpected error: ${error}`);
+      const error = toError(e);
+      errors.push(
+        `Unexpected error on metadata file ${metadataFile.fileNameInfo.fileName}: ${error}`,
+      );
       break;
     } finally {
       copyProgress.advance(1);
