@@ -8,8 +8,8 @@ import type { AdventurePromise } from "./models";
 export const runIndexOriginalsAdventureAsync = async (
   containingDirectory: string,
 ): AdventurePromise<{
-  duplicateFileNames?: Set<string>;
-  originalFileMap?: Record<string, OriginalMediaFile>;
+  duplicateFileNames: Set<string>;
+  originalFileMap: Record<string, OriginalMediaFile>;
 }> => {
   const indexingSpinner = spinner();
   indexingSpinner.start("Checking for ZIP files...");
@@ -59,5 +59,5 @@ export const runIndexOriginalsAdventureAsync = async (
     };
   }
 
-  return { code: "success", originalFileMap };
+  return { code: "success", duplicateFileNames: new Set(), originalFileMap };
 };
