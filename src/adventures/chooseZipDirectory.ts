@@ -3,6 +3,7 @@ import { isCancel, note, outro, spinner } from "@clack/prompts";
 import { ZipFileRegex } from "../googlePhotos/constants";
 import { path } from "../prompts/path";
 import { readDirAsync } from "../utility/fs";
+import { formatNumber } from "../utility/number";
 import { getRootDirectory } from "./helpers";
 import type { AdventurePromise } from "./models";
 
@@ -38,7 +39,9 @@ export const runChooseZipDirectoryAdventureAsync = async (): AdventurePromise<{
 
     const zipFilesFound = zipFiles.length;
 
-    readDirSpinner.stop(`Found ${zipFilesFound} Google Takeout ZIP files.`);
+    readDirSpinner.stop(
+      `Found ${formatNumber(zipFilesFound)} Google Takeout ZIP files.`,
+    );
 
     if (zipFilesFound > 0) {
       break;

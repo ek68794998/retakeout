@@ -1,4 +1,5 @@
 import { progress } from "@clack/prompts";
+import { formatNumber } from "../utility/number";
 import { extractAllFromArchiveAsync } from "../utility/zip";
 import type { AdventurePromise } from "./models";
 
@@ -7,11 +8,6 @@ export const runExtractZipFilesAdventureAsync = async (
   targetPath: string,
   zipFiles: string[],
 ): AdventurePromise => {
-  if (Math.random() < 2) {
-    // TODO Remove
-    return { code: "success" };
-  }
-
   const extractProgress = progress({ max: zipFiles.length });
   extractProgress.start("Extracting ZIP files...");
 
@@ -22,7 +18,7 @@ export const runExtractZipFilesAdventureAsync = async (
   }
 
   extractProgress.stop(
-    `Extracted ${zipFiles.length} Google Takeout ZIP files to '${targetPath}'.`,
+    `Extracted ${formatNumber(zipFiles.length)} Google Takeout ZIP files to '${targetPath}'.`,
   );
 
   return { code: "success" };

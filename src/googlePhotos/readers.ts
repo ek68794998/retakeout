@@ -1,6 +1,7 @@
 import { join as joinPath, parse as parsePath } from "node:path";
 import { readDirAsync, readFileAsync } from "../utility/fs";
 import { invariant } from "../utility/invariant";
+import { formatNumber } from "../utility/number";
 import { AlbumMetadataFileName } from "./constants";
 import {
   cmpGoogleTakeoutFileNameInfo,
@@ -155,7 +156,7 @@ export const readTakeoutFolderAsync = async (
 
   if (mediaFiles.length > 0) {
     result.warnings.push(
-      `Found ${mediaFiles.length} media files with no matching metadata.`,
+      `Found ${formatNumber(mediaFiles.length)} media files with no matching metadata.`,
     );
   }
 
