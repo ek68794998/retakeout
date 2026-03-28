@@ -84,9 +84,9 @@ const googlePhotosPersonSchema = z.object({
 export type GooglePhotosPerson = z.infer<typeof googlePhotosPersonSchema>;
 
 export const googlePhotosTakeoutAlbumMetadataSchema = z.object({
-  access: z.string(), // Known values: "", "protected"
-  date: googlePhotosDateTimeSchema,
-  description: z.string(),
+  access: z.string().optional(), // Known values: "", "protected"
+  date: googlePhotosDateTimeSchema.optional(),
+  description: z.string().optional(),
   geoData: googlePhotosGeoDataSchema.optional(),
   location: z.string().optional(),
   title: z.string().min(1),

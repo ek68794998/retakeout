@@ -1,8 +1,9 @@
 import { join as joinPath, parse as parsePath } from "node:path";
+import { toError } from "../utility/error";
 import { readDirAsync, readFileAsync } from "../utility/fs";
 import { invariant } from "../utility/invariant";
 import { formatNumber } from "../utility/number";
-import { AlbumMetadataFileName } from "./constants";
+import { AlbumMetadataFileName, IgnoredExtensions } from "./constants";
 import {
   cmpGoogleTakeoutFileNameInfo,
   getFileNameInfo,
@@ -34,49 +35,55 @@ export const readTakeoutFolderAsync = async (
   const editedMediaFileSet = new Set<string>();
 
   for (const file of filesInFolder) {
-    if (file.endsWith(".md")) {
-      // TODO Expand to more extensions.
+    const fileNameInfo = getFileNameInfo(file);
+    const filePath = joinPath(folderPath, file);
+
+    if (IgnoredExtensions.has(fileNameInfo.extension)) {
       continue;
     }
 
-    const isMediaFile = !file.endsWith(".json");
+    try {
+      const isMediaFile = !file.endsWith(".json");
 
-    const filePath = joinPath(folderPath, file);
-    const fileNameInfo = getFileNameInfo(file);
+      if (isMediaFile) {
+        const isEdited = await getIsPhotoEditedAsync(filePath);
 
-    if (isMediaFile) {
-      const isEdited = await getIsPhotoEditedAsync(filePath);
+        if (isEdited) {
+          editedMediaFileSet.add(file);
+        }
 
-      if (isEdited) {
-        editedMediaFileSet.add(file);
+        mediaFiles.push({
+          directoryPath: folderPath,
+          fileNameInfo,
+          isEdited,
+        });
+
+        continue;
       }
 
-      mediaFiles.push({
+      const textContent = await readFileAsync(filePath, "utf8");
+      const jsonContent: unknown = JSON.parse(textContent);
+
+      if (file === AlbumMetadataFileName) {
+        result.albumMetadata =
+          googlePhotosTakeoutAlbumMetadataSchema.parse(jsonContent);
+        continue;
+      }
+
+      const data = googlePhotosTakeoutMetadataSchema.parse(jsonContent);
+
+      metadataFiles.push({
+        data,
         directoryPath: folderPath,
         fileNameInfo,
-        isEdited,
+        hasExactFileNameMatch: await hasExactFileNameMatchAsync(
+          folderPath,
+          data,
+        ),
       });
-
-      continue;
+    } catch (e) {
+      throw toError(e, `Failed to read Takeout file '${filePath}'`);
     }
-
-    const textContent = await readFileAsync(filePath, "utf8");
-    const jsonContent: unknown = JSON.parse(textContent);
-
-    if (file === AlbumMetadataFileName) {
-      result.albumMetadata =
-        googlePhotosTakeoutAlbumMetadataSchema.parse(jsonContent);
-      continue;
-    }
-
-    const data = googlePhotosTakeoutMetadataSchema.parse(jsonContent);
-
-    metadataFiles.push({
-      data,
-      directoryPath: folderPath,
-      fileNameInfo,
-      hasExactFileNameMatch: await hasExactFileNameMatchAsync(folderPath, data),
-    });
   }
 
   metadataFiles.sort((a, b) =>

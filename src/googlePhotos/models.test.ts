@@ -9,6 +9,11 @@ import {
 } from "./models";
 
 describe("googlePhotosTakeoutAlbumMetadataSchema", () => {
+  test("should validate a minimal valid album metadata object", () => {
+    const metadata: unknown = { title: "Christmas 2000" };
+    expect(googlePhotosTakeoutAlbumMetadataSchema.parse(metadata)).toBeTruthy();
+  });
+
   test("should validate a valid album metadata object", () => {
     const metadata: unknown = JSON.parse(MockGooglePhotosTakeoutAlbumMetadata);
     expect(googlePhotosTakeoutAlbumMetadataSchema.parse(metadata)).toBeTruthy();

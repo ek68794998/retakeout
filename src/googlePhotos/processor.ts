@@ -1,4 +1,5 @@
 import { join as joinPath, parse as parsePath } from "node:path";
+import { toError } from "../utility/error";
 import { writeExifDataAsync } from "../utility/exif";
 import { statAsync, walkDirAsync } from "../utility/fs";
 import type { Reporter } from "../utility/telemetry";
@@ -39,7 +40,7 @@ export const processGooglePhotosTakeoutAsync = async (
 
         // Fall through: Anything that is not a directory or a metadata JSON file.
       } catch (e) {
-        const error = e instanceof Error ? e : new Error(String(e));
+        const error = toError(e, `Error processing file '${filePath}'`);
         reporter.error({ error, filePath });
       }
     });
@@ -64,7 +65,7 @@ export const processGooglePhotosTakeoutAsync = async (
       reporter.warning({ message: warning });
     }
   } catch (e) {
-    const error = e instanceof Error ? e : new Error(String(e));
+    const error = toError(e);
     reporter.error({ error, filePath: "(unknown)" });
   }
 };
