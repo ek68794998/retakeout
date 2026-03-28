@@ -15,12 +15,45 @@ This tool works by:
 
 ## How Google Takeout Exports Photos
 
-Google Takeout's filename truncation reduces a filename's length (not including extension) to 51 characters minus the length of the extension (e.g., for ".jpg", the max length is `51 - 4 = 47`). Once truncated, if there are filename conflicts, a disambiguation number (e.g., "(1)") is added. However, this process is done separately for photo and metadata files, meaning that a (1) on a photo and a (1) on a metadata file may refer to different images.
+### The Ideal Scenario
+
+Google Takeout will produce one or more ZIP files (usually capped at about 2.15 GB) which can all be extracted to the same directory (they will merge, not overwrite each other). Within the extracted folder, there will be a `Takeout` folder, and within that, a folder titled `Google Photos`. Here, your media will be sorted **both** by year (e.g., "Photos from 2020") and album (e.g., "John's First Birthday"), assuming you simply used "Select all" when performing the data export. This means that anything in an album will also be duplicated in a "Photos from ####" folder (unless you chose not to export those when configuring the export).
+
+Within each folder, there will be all downloaded media files with their original names; if the file has been edited in the Google Photos UI, there will also be a version with `-edited` on the end of it. Each original media file will also have a corresponding metadata file containing information about the media. Finally, if the folder is an album, it will have a `metadata.json` file which has some data about the album (primarily, the `title` field).
+
+For example:
+
+```
+/Users/jsmith/Takeout/Google Photos
+└── My Album
+    ├── IMG_1234.jpg
+    ├── IMG_1234-edited.jpg
+    ├── IMG_1234.jpg.supplemental-metadata.json
+    └── metadata.json
+```
+
+There is sometimes, but not always, EXIF data preserved on these downloaded media files. Generally speaking, any EXIF data not preserved is instead stored in the `*.supplemental-metadata.json` file.
+
+Were all albums in this format with clean file names, linking the metadata to both the original and edited media files would be incredibly simple. Unfortunately, it is rare for albums to end up with an output this clean because of how Google Takeout both truncates and de-dupes file names.
+
+### The Unfortunate Reality
+
+Google Takeout performs truncation and de-duplication of everything in the exported folder.
+
+First, all album folders will have their names truncated to 50 characters. If there are duplicates after this, they are merged. For example, having the albums:
+
+- My Album With a Very Long Title With More Than Fifty Characters 1
+- My Album With a Very Long Title With More Than Fifty Characters 2
+- My Album With a Very Long Title With More Than Fifty Characters 3
+
+Will result in them all being merged into one folder called "My Album With a Very Long Title With More Than Fif".
+
+Second, truncation and de-duplication are performed on the files themselves. This process reduces a filename's length (not including extension) to 51 characters minus the length of the extension (e.g., for ".jpg", the max length is `51 - 4 = 47`). Once truncated, if there are filename conflicts, a disambiguation number (e.g., "(1)") is added. However, this process is done separately for photo and metadata files, meaning that a (1) on a photo and a (1) on a metadata file may not refer to each other.
 
 To confound this further:
 
-1. Files which have been edited will have an `-edited` suffix attached; however, this may be truncated as well (e.g., `-edi` or even just `-`).
-2. Metadata files only track the name of the file *at upload time*, but not the truncated name of either the downloaded original or edited file.
+1. Files which have been edited will have an `-edited` suffix attached; however, this may be truncated as well (e.g., `-edi` or even just `-`) or entirely missing if the root name is longer than the maximum permitted.
+2. Metadata files track the name of the file *at upload time* in the `title` field; however, this may not be the same as the truncated name of either the downloaded original or edited file.
 
 Because of how Google Photos handles exporting file names, there are a lot of edge cases that come up as soon as pre-upload media file base names get longer than 40 characters (since adding `-edited.jpeg` would put it at the 51 max).
 
