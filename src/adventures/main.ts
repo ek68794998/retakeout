@@ -4,6 +4,7 @@ import { runChooseWorkflowAdventureAsync } from "./chooseWorkflow";
 import { runChooseZipDirectoryAdventureAsync } from "./chooseZipDirectory";
 import { runConfirmFolderAdventureAsync } from "./confirmFolder";
 import { runExtractZipFilesAdventureAsync } from "./extractZipFiles";
+import { getExtractTakeoutToPath } from "./helpers";
 import { runLocateOriginalsAdventureAsync } from "./locateOriginals";
 import type { AdventurePromise } from "./models";
 import { runProcessFilesAdventureAsync } from "./processFiles";
@@ -48,21 +49,24 @@ export const runMainAdventureAsync = async (): AdventurePromise => {
     return { code: chooseZipResultCode };
   }
 
-  const confirmResult = await runConfirmFolderAdventureAsync(zipFiles);
+  const extractToPath = getExtractTakeoutToPath(selectedPath);
+  const { code: confirmFolderResultCode, doExtraction } =
+    await runConfirmFolderAdventureAsync(extractToPath, zipFiles);
 
-  if (confirmResult.code !== "success") {
-    return { code: confirmResult.code };
+  if (confirmFolderResultCode !== "success") {
+    return { code: confirmFolderResultCode };
   }
 
-  const extractToPath = `${selectedPath}/retakeout`;
-  const extractResult = await runExtractZipFilesAdventureAsync(
-    selectedPath,
-    extractToPath,
-    zipFiles,
-  );
+  if (doExtraction) {
+    const extractResult = await runExtractZipFilesAdventureAsync(
+      selectedPath,
+      extractToPath,
+      zipFiles,
+    );
 
-  if (extractResult.code !== "success") {
-    return { code: extractResult.code };
+    if (extractResult.code !== "success") {
+      return { code: extractResult.code };
+    }
   }
 
   if (folderContainingOriginals) {
