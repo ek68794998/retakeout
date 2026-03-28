@@ -3,12 +3,14 @@ import { z } from "zod";
 /* ---------- Models used when processing Google Photos Takeout folders ---------- */
 
 export interface GoogleTakeoutMediaFile {
+  directoryPath: string;
   fileNameInfo: GoogleTakeoutFileNameInfo;
   isEdited: boolean;
 }
 
 export interface GoogleTakeoutMetadataFile {
   data: GooglePhotosTakeoutMetadata;
+  directoryPath: string;
   fileNameInfo: GoogleTakeoutFileNameInfo;
   hasExactFileNameMatch: boolean;
 }

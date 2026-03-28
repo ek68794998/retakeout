@@ -134,7 +134,11 @@ describe("getFileNameInfo", () => {
 
 describe("generateExifData", () => {
   const mockFileNameInfo = getFileNameInfo("Not_A_Real_Image.jpg");
-  const mockMediaFile = { fileNameInfo: mockFileNameInfo, isEdited: false };
+  const mockMediaFile = {
+    directoryPath: "",
+    fileNameInfo: mockFileNameInfo,
+    isEdited: false,
+  };
 
   test("sets GPSLatitude and GPSLongitude to undefined when geoData and geoDataExif are both 0,0", () => {
     const data = googlePhotosTakeoutMetadataSchema.parse(
@@ -143,6 +147,7 @@ describe("generateExifData", () => {
     const fileGroup = {
       metadata: {
         data,
+        directoryPath: "",
         fileNameInfo: mockFileNameInfo,
         hasExactFileNameMatch: true,
       },
@@ -171,6 +176,7 @@ describe("generateExifData", () => {
     const fileGroup = {
       metadata: {
         data,
+        directoryPath: "",
         fileNameInfo: mockFileNameInfo,
         hasExactFileNameMatch: true,
       },

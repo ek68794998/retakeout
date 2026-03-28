@@ -2,6 +2,7 @@ import fs, { promises } from "node:fs";
 import { join as joinPath } from "node:path";
 import util from "node:util";
 
+export const copyFileAsync = promises.copyFile;
 export const existsAsync = util.promisify(fs.exists);
 export const mkdirAsync = promises.mkdir;
 export const mkdtempAsync = promises.mkdtemp;

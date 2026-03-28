@@ -52,6 +52,7 @@ export const readTakeoutFolderAsync = async (
       }
 
       mediaFiles.push({
+        directoryPath: folderPath,
         fileNameInfo,
         isEdited,
       });
@@ -72,6 +73,7 @@ export const readTakeoutFolderAsync = async (
 
     metadataFiles.push({
       data,
+      directoryPath: folderPath,
       fileNameInfo,
       hasExactFileNameMatch: await hasExactFileNameMatchAsync(folderPath, data),
     });

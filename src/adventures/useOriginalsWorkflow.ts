@@ -1,6 +1,7 @@
-import { log, outro } from "@clack/prompts";
+import { join as joinPath } from "node:path";
+import { log, outro, progress } from "@clack/prompts";
 import { getCrcHash } from "../utility/file";
-import { readFileAsync } from "../utility/fs";
+import { copyFileAsync, existsAsync, readFileAsync } from "../utility/fs";
 import { formatNumber } from "../utility/number";
 import { runDeleteTakeoutMediaAdventureAsync } from "./deleteTakeoutMedia";
 import { runIndexOriginalsAdventureAsync } from "./indexOriginals";
@@ -117,9 +118,56 @@ export const runUseOriginalsWorkflowAdventureAsync = async (
     return { code: deleteTakeoutMediaResultCode };
   }
 
-  // TODO: Break down the above code into smaller adventures.
-  // TODO: Copy the original files from the originals directory to be next to their correspoinding metadata.
-  // TODO: Fix the return status code below.
+  const copyProgress = progress({ max: metadataFiles.length });
+  copyProgress.start("Matching metadata files to media files one by one");
 
-  return { code: "unexpectedErrors" };
+  const errors: string[] = [];
+
+  for (const metadataFile of metadataFiles) {
+    try {
+      const mediaFileName = metadataFile.data.title;
+      const expectedMediaFilePath = joinPath(
+        metadataFile.directoryPath,
+        mediaFileName,
+      );
+
+      if (await existsAsync(expectedMediaFilePath)) {
+        continue;
+      }
+
+      const [originalFile] = originalFileMap[mediaFileName] ?? [];
+
+      if (!originalFile) {
+        errors.push(
+          `No original file found for metadata file: ${mediaFileName}`,
+        );
+        break;
+      }
+
+      await copyFileAsync(originalFile.path, expectedMediaFilePath);
+    } catch (e) {
+      const error = e instanceof Error ? e : new Error(String(e));
+      errors.push(`Unexpected error: ${error}`);
+      break;
+    } finally {
+      copyProgress.advance(1);
+    }
+  }
+
+  copyProgress.stop("Finished matching metadata and media files.");
+
+  if (errors.length > 0) {
+    log.error(
+      `The following errors were encountered:\n  - ${errors.join("\n  - ")}`,
+    );
+    outro(
+      "Not proceeding to process media files as there were errors encountered during file matching.",
+    );
+
+    return { code: "unexpectedErrors" };
+  }
+
+  // TODO: Break down the above code into smaller adventures.
+
+  return { code: "success" };
 };
