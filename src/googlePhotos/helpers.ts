@@ -17,7 +17,7 @@ import type {
 
 export const EditedTag = "-edited";
 
-const duplicateFileNameMatcher = /(.*)(\(([0-9]+)\))$/;
+const duplicateFileNameMatcher = /(.+)(\(([1-9][0-9]*)\))$/;
 const geoEpsilon = 1e-9;
 const timeZone = "America/Los_Angeles"; // TODO
 
@@ -115,6 +115,7 @@ export const getFileNameInfo = (
   const fileNameRoot = fileNameParts.name;
   const fileExtension = fileNameParts.ext;
 
+  const maxFileNameLength = getFileNameMaxLength(fileExtension);
   const duplicateMatch = duplicateFileNameMatcher.exec(fileNameRoot);
 
   if (duplicateMatch) {
@@ -123,15 +124,17 @@ export const getFileNameInfo = (
     invariant(duplicatePrefix);
     invariant(duplicateSuffix);
 
-    return {
-      extension: fileExtension,
-      fileName,
-      prefix: duplicatePrefix,
-      suffixOrdinal: Number.parseInt(duplicateSuffix, 10),
-    };
-  }
+    const effectiveMaxFileNameLength = duplicatePrefix.length;
 
-  const maxFileNameLength = getFileNameMaxLength(fileExtension);
+    if (effectiveMaxFileNameLength >= maxFileNameLength) {
+      return {
+        extension: fileExtension,
+        fileName,
+        prefix: duplicatePrefix,
+        suffixOrdinal: Number.parseInt(duplicateSuffix, 10),
+      };
+    }
+  }
 
   if (fileNameParts.name.length < maxFileNameLength) {
     const [editedPart, prefixPart] = fileNameParts.name.endsWith(EditedTag)

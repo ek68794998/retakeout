@@ -117,10 +117,24 @@ describe("getFileNameInfo", () => {
     ],
     [
       "46-char-file-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz(1).jpg",
-      "46-char-file-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      "46-char-file-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz(", // '(' included here since there's no ordinal.
       ".jpg",
       undefined,
-      1,
+      undefined, // No ordinal since 46 + 3 < 50 (max).
+    ],
+    [
+      "46-char-file-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz(1).jpeg",
+      "46-char-file-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      ".jpeg",
+      undefined,
+      1, // Ordinal since 46 + 4 not < 50 (max).
+    ],
+    [
+      "47-char-file-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz(2).jpg",
+      "47-char-file-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      ".jpg",
+      undefined,
+      2, // Ordinal since 47 + 3 not < 50 (max).
     ],
   ])("gets the correct prefix for '%s'", (input, expectedPrefix, expectedExtension, expectedEdited, expectedOrdinal) => {
     const result = getFileNameInfo(input);
