@@ -1,40 +1,32 @@
 import { describe, expect, test } from "vitest";
 import { isValidFolderName } from "./fs";
+import type { Os } from "./os";
 
 describe("isValidFolderName", () => {
   describe("common rules (all OSes)", () => {
-    test.each<[string]>([["mac"], ["linux"], ["windows"]])(
-      "rejects empty string on %s",
-      (os) => {
-        expect(isValidFolderName("", os as "mac" | "linux" | "windows")).toBe(
-          false,
-        );
-      },
-    );
+    test.each<[Os]>([
+      ["mac"],
+      ["linux"],
+      ["windows"],
+    ])("rejects empty string on %s", (os) => {
+      expect(isValidFolderName("", os)).toBe(false);
+    });
 
-    test.each<[string]>([["mac"], ["linux"], ["windows"]])(
-      "rejects names longer than 255 chars on %s",
-      (os) => {
-        expect(
-          isValidFolderName(
-            "a".repeat(256),
-            os as "mac" | "linux" | "windows",
-          ),
-        ).toBe(false);
-      },
-    );
+    test.each<[Os]>([
+      ["mac"],
+      ["linux"],
+      ["windows"],
+    ])("rejects names longer than 255 chars on %s", (os) => {
+      expect(isValidFolderName("a".repeat(256), os)).toBe(false);
+    });
 
-    test.each<[string]>([["mac"], ["linux"], ["windows"]])(
-      "accepts names exactly 255 chars on %s",
-      (os) => {
-        expect(
-          isValidFolderName(
-            "a".repeat(255),
-            os as "mac" | "linux" | "windows",
-          ),
-        ).toBe(true);
-      },
-    );
+    test.each<[Os]>([
+      ["mac"],
+      ["linux"],
+      ["windows"],
+    ])("accepts names exactly 255 chars on %s", (os) => {
+      expect(isValidFolderName("a".repeat(255), os)).toBe(true);
+    });
   });
 
   describe("mac", () => {

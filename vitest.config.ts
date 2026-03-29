@@ -1,5 +1,7 @@
 import { configDefaults, defineConfig } from "vitest/config";
 
+console.log(configDefaults.exclude);
+
 export default defineConfig({
   test: {
     ...configDefaults,
@@ -14,6 +16,12 @@ export default defineConfig({
       ],
       provider: "v8",
       reporter: ["text", "html", "json"],
+      thresholds: {
+        branches: 70,
+        functions: 70,
+        lines: 70,
+        statements: 70,
+      },
     },
     exclude: [...configDefaults.exclude, "**/build/**"],
     include: ["**/src/**/*.{test,spec}.?(c|m)ts?(x)"],
@@ -31,7 +39,8 @@ export default defineConfig({
       {
         test: {
           environment: "node",
-          include: ["**/*.{test,spec}.ts", "!**/*.e2e.*"],
+          exclude: [...(configDefaults.exclude ?? []), "**/*.e2e.*"],
+          include: ["**/*.{test,spec}.ts"],
           name: "unit",
         },
       },
