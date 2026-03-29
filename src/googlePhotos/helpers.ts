@@ -104,10 +104,10 @@ export const generateExifData = (
     GPSLatitude: geoDataToUse?.latitude,
     GPSLongitude: geoDataToUse?.longitude,
     ImageDescription: description,
-    Offset: dateTimeToUse && formatExifOffset(dateTimeToUse.offset),
-    OffsetDigitized:
+    OffsetTime: dateTimeToUse && formatExifOffset(dateTimeToUse.offset),
+    OffsetTimeDigitized:
       dateTimeDigitizedToUse && formatExifOffset(dateTimeDigitizedToUse.offset),
-    OffsetOriginal:
+    OffsetTimeOriginal:
       dateTimeOriginalToUse && formatExifOffset(dateTimeOriginalToUse.offset),
     Subject: people?.map((p) => p.name),
     /* eslint-enable @typescript-eslint/naming-convention */

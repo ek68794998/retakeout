@@ -16,9 +16,9 @@ const exifDataSchema = z.object({
   GPSLatitude: z.number().optional(),
   GPSLongitude: z.number().optional(),
   ImageDescription: z.string().optional(),
-  Offset: z.string().optional(),
-  OffsetDigitized: z.string().optional(),
-  OffsetOriginal: z.string().optional(),
+  OffsetTime: z.string().optional(),
+  OffsetTimeDigitized: z.string().optional(),
+  OffsetTimeOriginal: z.string().optional(),
   Software: coercedString, // Some systems apply 'Software' as a number even though this is against the EXIF spec.
   Subject: z.array(z.string()).optional().catch(undefined), // Some systems apply 'Subject' as a number even though this is against the EXIF spec.
   /* eslint-enable @typescript-eslint/naming-convention */
