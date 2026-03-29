@@ -10,9 +10,11 @@ import { readTakeoutFolderAsync } from "./readers";
 
 export const processGooglePhotosTakeoutAsync = async (
   containingDirectory: string,
-  firstMatchLogic: FirstMatchLogic,
   reporter: Reporter,
+  options: { firstMatchLogic: FirstMatchLogic; timeZone: string },
 ) => {
+  const { firstMatchLogic, timeZone } = options;
+
   const albumFolders: string[] = [];
   const photoFolders: string[] = [];
 
@@ -57,7 +59,7 @@ export const processGooglePhotosTakeoutAsync = async (
 
       await Promise.all(
         readResult.fileGroups.map((fg) =>
-          commitMetadataToExifAsync(fg, folderPath),
+          commitMetadataToExifAsync(fg, folderPath, timeZone),
         ),
       );
 
@@ -77,11 +79,12 @@ export const processGooglePhotosTakeoutAsync = async (
 const commitMetadataToExifAsync = async (
   fileGroup: GoogleTakeoutFileGroup,
   folderPath: string,
+  timeZone: string,
 ) => {
   const originalFileName = fileGroup.originalMedia.fileNameInfo.fileName;
   const editedFileName = fileGroup.editedMedia?.fileNameInfo.fileName;
 
-  const exifDataToWrite = generateExifData(fileGroup);
+  const exifDataToWrite = generateExifData(fileGroup, timeZone);
 
   for (const fileName of [originalFileName, editedFileName]) {
     if (!fileName) {

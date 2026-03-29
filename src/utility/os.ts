@@ -1,4 +1,6 @@
-export const getOs = (): "windows" | "mac" | "linux" =>
+export type Os = "windows" | "mac" | "linux";
+
+export const getOs = (): Os =>
   process.platform.startsWith("win")
     ? "windows"
     : process.platform.startsWith("darwin")

@@ -153,6 +153,7 @@ describe("generateExifData", () => {
     fileNameInfo: mockFileNameInfo,
     isEdited: false,
   };
+  const mockTimeZone = "America/Los_Angeles";
 
   test("sets GPSLatitude and GPSLongitude to undefined when geoData and geoDataExif are both 0,0", () => {
     const data = googlePhotosTakeoutMetadataSchema.parse(
@@ -168,10 +169,63 @@ describe("generateExifData", () => {
       originalMedia: mockMediaFile,
     };
 
-    const result = generateExifData(fileGroup);
+    const result = generateExifData(fileGroup, mockTimeZone);
 
     expect(result.GPSLatitude).toBeUndefined();
     expect(result.GPSLongitude).toBeUndefined();
+  });
+
+  // Timestamps and their expected America/Los_Angeles offsets:
+  //   1673740800 = Jan 15, 2023 00:00 UTC → PST (UTC-8)  → "-08:00"
+  //   1688428800 = Jul 4,  2023 00:00 UTC → PDT (UTC-7)  → "-07:00"
+  test.each<
+    [string, string | undefined, string, string, string, string, string]
+  >([
+    [
+      "uses photoLastModifiedTime for offset when present",
+      "1673740800", // Jan 15, 2023 → PST "-08:00"
+      "1688428800", // Jul 4,  2023 → PDT "-07:00"
+      "1688428800", // Jul 4,  2023 → PDT "-07:00"
+      "-08:00", // OffsetTime    = photoLastModified (PST)
+      "-07:00", // OffsetTimeDigitized = creation (PDT)
+      "-07:00", // OffsetTimeOriginal  = photoTaken (PDT)
+    ],
+    [
+      "falls back to creationTime for offset when photoLastModifiedTime is absent",
+      undefined,
+      "1688428800", // Jul 4,  2023 → PDT "-07:00"
+      "1673740800", // Jan 15, 2023 → PST "-08:00"
+      "-07:00", // OffsetTime    = creation (PDT)
+      "-07:00", // OffsetTimeDigitized = creation (PDT)
+      "-08:00", // OffsetTimeOriginal  = photoTaken (PST)
+    ],
+  ])("Offset fields: %s", (_, photoLastModifiedTimestamp, creationTimestamp, photoTakenTimestamp, expectedOffset, expectedOffsetDigitized, expectedOffsetOriginal) => {
+    const baseMetadata = googlePhotosTakeoutMetadataSchema.parse(
+      JSON.parse(MockGooglePhotosTakeoutImageMetadata),
+    );
+    const data = {
+      ...baseMetadata,
+      creationTime: { formatted: "", timestamp: creationTimestamp },
+      photoLastModifiedTime: photoLastModifiedTimestamp
+        ? { formatted: "", timestamp: photoLastModifiedTimestamp }
+        : undefined,
+      photoTakenTime: { formatted: "", timestamp: photoTakenTimestamp },
+    };
+    const fileGroup = {
+      metadata: {
+        data,
+        directoryPath: "",
+        fileNameInfo: mockFileNameInfo,
+        hasExactFileNameMatch: true,
+      },
+      originalMedia: mockMediaFile,
+    };
+
+    const result = generateExifData(fileGroup, mockTimeZone);
+
+    expect(result.OffsetTime).toBe(expectedOffset);
+    expect(result.OffsetTimeDigitized).toBe(expectedOffsetDigitized);
+    expect(result.OffsetTimeOriginal).toBe(expectedOffsetOriginal);
   });
 
   test("passes through non-zero geoDataExif coordinates", () => {
@@ -197,7 +251,7 @@ describe("generateExifData", () => {
       originalMedia: mockMediaFile,
     };
 
-    const result = generateExifData(fileGroup);
+    const result = generateExifData(fileGroup, mockTimeZone);
 
     expect(result.GPSLatitude).toBe(46.8);
     expect(result.GPSLongitude).toBe(-121.7);
