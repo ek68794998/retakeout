@@ -3,6 +3,11 @@ import z from "zod";
 import { entriesOf } from "./object.js";
 import { runCommandWithArgsAsync } from "./shell.js";
 
+const coercedString = z
+  .union([z.string(), z.number(), z.boolean()])
+  .transform((v) => String(v))
+  .optional();
+
 const exifDataSchema = z.object({
   /* eslint-disable @typescript-eslint/naming-convention */
   DateTime: z.string().optional(), // When the image or its metadata was last modified.
@@ -14,8 +19,8 @@ const exifDataSchema = z.object({
   Offset: z.string().optional(),
   OffsetDigitized: z.string().optional(),
   OffsetOriginal: z.string().optional(),
-  Software: z.string().optional(),
-  Subject: z.array(z.string()).optional(),
+  Software: coercedString, // Some systems apply 'Software' as a number even though this is against the EXIF spec.
+  Subject: z.array(z.string()).optional().catch(undefined), // Some systems apply 'Subject' as a number even though this is against the EXIF spec.
   /* eslint-enable @typescript-eslint/naming-convention */
 });
 
@@ -54,10 +59,14 @@ export const readExifDataAsync = async (
     return undefined;
   }
 
-  const parsed: unknown = JSON.parse(result.stdout);
-  const [first] = z.array(exifDataSchema).parse(parsed);
+  try {
+    const parsed: unknown = JSON.parse(result.stdout);
+    const [first] = z.array(exifDataSchema).parse(parsed);
 
-  return first;
+    return first;
+  } catch (e) {
+    throw new Error(`Unable to read EXIF data from ${filePath}: ${String(e)}`);
+  }
 };
 
 export const writeExifDataAsync = async (

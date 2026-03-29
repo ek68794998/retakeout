@@ -3,42 +3,45 @@ import { isCancel, note, outro, spinner } from "@clack/prompts";
 import { ZipFileRegex } from "../googlePhotos/constants";
 import { path } from "../prompts/path";
 import { readDirAsync } from "../utility/fs";
-import { getOs } from "../utility/os";
-import type { AdventureFn } from "./models";
+import { formatNumber } from "../utility/number";
+import { getRootDirectory } from "./helpers";
+import type { AdventurePromise } from "./models";
 
-export const runChooseZipDirectoryAdventureAsync: AdventureFn<
-  [(p: string, z: string[]) => void]
-> = async (onSelect) => {
-  const currentOs = getOs();
-  const root = currentOs === "windows" ? "C:\\" : "~/";
+export const runChooseZipDirectoryAdventureAsync = async (): AdventurePromise<{
+  selectedPath: string;
+  zipFiles: string[];
+}> => {
+  const root = getRootDirectory();
 
   let selectedPath: string;
   let zipFiles: string[];
 
   while (true) {
-    const action = await path({
+    const pathResult = await path({
       directory: true,
       initialValue: os.homedir(),
       message: "Directory containing your Google Takeout ZIP files:",
       root,
     });
 
-    if (isCancel(action)) {
+    if (isCancel(pathResult)) {
       outro("Cancelled.");
-      return "cancelled";
+      return { code: "cancelled", selectedPath: "", zipFiles: [] };
     }
 
-    selectedPath = String(action);
+    selectedPath = pathResult;
 
     const readDirSpinner = spinner();
-    readDirSpinner.start("Checking for ZIP files...");
+    readDirSpinner.start("Checking for ZIP files");
 
     const allFiles = await readDirAsync(selectedPath);
     zipFiles = allFiles.filter((file) => ZipFileRegex.test(file));
 
     const zipFilesFound = zipFiles.length;
 
-    readDirSpinner.stop(`Found ${zipFilesFound} Google Takeout ZIP files.`);
+    readDirSpinner.stop(
+      `Found ${formatNumber(zipFilesFound)} Google Takeout ZIP files.`,
+    );
 
     if (zipFilesFound > 0) {
       break;
@@ -50,6 +53,5 @@ export const runChooseZipDirectoryAdventureAsync: AdventureFn<
     );
   }
 
-  onSelect(selectedPath, zipFiles);
-  return "success";
+  return { code: "success", selectedPath, zipFiles };
 };

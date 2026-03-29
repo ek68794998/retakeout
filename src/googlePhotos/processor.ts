@@ -1,14 +1,16 @@
 import { join as joinPath, parse as parsePath } from "node:path";
+import { toError } from "../utility/error";
 import { writeExifDataAsync } from "../utility/exif";
 import { statAsync, walkDirAsync } from "../utility/fs";
 import type { Reporter } from "../utility/telemetry";
 import { AlbumMetadataFileName, PhotoLibraryDirectoryRegex } from "./constants";
 import { generateExifData } from "./helpers";
-import type { GoogleTakeoutFileGroup } from "./models";
+import type { FirstMatchLogic, GoogleTakeoutFileGroup } from "./models";
 import { readTakeoutFolderAsync } from "./readers";
 
 export const processGooglePhotosTakeoutAsync = async (
   containingDirectory: string,
+  firstMatchLogic: FirstMatchLogic,
   reporter: Reporter,
 ) => {
   const albumFolders: string[] = [];
@@ -39,7 +41,7 @@ export const processGooglePhotosTakeoutAsync = async (
 
         // Fall through: Anything that is not a directory or a metadata JSON file.
       } catch (e) {
-        const error = e instanceof Error ? e : new Error(String(e));
+        const error = toError(e, `Error processing file '${filePath}'`);
         reporter.error({ error, filePath });
       }
     });
@@ -48,7 +50,10 @@ export const processGooglePhotosTakeoutAsync = async (
     const warnings: string[] = [];
 
     for (const folderPath of folderPaths) {
-      const readResult = await readTakeoutFolderAsync(folderPath);
+      const readResult = await readTakeoutFolderAsync(
+        folderPath,
+        firstMatchLogic,
+      );
 
       await Promise.all(
         readResult.fileGroups.map((fg) =>
@@ -64,7 +69,7 @@ export const processGooglePhotosTakeoutAsync = async (
       reporter.warning({ message: warning });
     }
   } catch (e) {
-    const error = e instanceof Error ? e : new Error(String(e));
+    const error = toError(e);
     reporter.error({ error, filePath: "(unknown)" });
   }
 };

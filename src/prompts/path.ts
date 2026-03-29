@@ -62,8 +62,9 @@ export const path = (opts: PathOptions) => {
             };
           })
           .filter(
-            ({ path, isDirectory }) =>
-              path.startsWith(prefix) && !isDirectory === hideDirectories,
+            ({ isDirectory, path }) =>
+              path.toLowerCase().startsWith(prefix.toLowerCase()) &&
+              !isDirectory === hideDirectories,
           );
 
         if (userInputExists) {
@@ -77,11 +78,11 @@ export const path = (opts: PathOptions) => {
         return items.map((item) => ({
           value: item.path,
         }));
-      } catch (_e) {
+      } catch {
         return [];
       }
     },
-    validate(value) {
+    validate: (value) => {
       if (Array.isArray(value)) {
         // Shouldn't ever happen since we don't enable `multiple: true`
         return undefined;

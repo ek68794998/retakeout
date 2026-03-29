@@ -1,12 +1,25 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
+import { mockPartialAsCompleteObject } from "../__tests__/utilities";
 import { MockGooglePhotosTakeoutImageMetadata } from "./__tests__/mocks";
 import {
   cmpGoogleTakeoutFileNameInfo,
   generateExifData,
   getFileNameInfo,
   getFileNameMaxLength,
+  hasExactFileNameMatchAsync,
 } from "./helpers";
-import { googlePhotosTakeoutMetadataSchema } from "./models";
+import {
+  type GooglePhotosTakeoutMetadata,
+  googlePhotosTakeoutMetadataSchema,
+} from "./models";
+
+const mockExistsAsync = vi
+  .fn<(f: string) => Promise<boolean>>()
+  .mockResolvedValue(true);
+
+vi.mock("../utility/fs", () => ({
+  existsAsync: (f: string) => mockExistsAsync(f),
+}));
 
 describe("cmpGoogleTakeoutFileNameInfo", () => {
   test("sorts a complex list correctly", () => {
@@ -104,10 +117,24 @@ describe("getFileNameInfo", () => {
     ],
     [
       "46-char-file-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz(1).jpg",
-      "46-char-file-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      "46-char-file-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz(", // '(' included here since there's no ordinal.
       ".jpg",
       undefined,
-      1,
+      undefined, // No ordinal since 46 + 3 < 50 (max).
+    ],
+    [
+      "46-char-file-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz(1).jpeg",
+      "46-char-file-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      ".jpeg",
+      undefined,
+      1, // Ordinal since 46 + 4 not < 50 (max).
+    ],
+    [
+      "47-char-file-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz(2).jpg",
+      "47-char-file-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+      ".jpg",
+      undefined,
+      2, // Ordinal since 47 + 3 not < 50 (max).
     ],
   ])("gets the correct prefix for '%s'", (input, expectedPrefix, expectedExtension, expectedEdited, expectedOrdinal) => {
     const result = getFileNameInfo(input);
@@ -121,14 +148,23 @@ describe("getFileNameInfo", () => {
 
 describe("generateExifData", () => {
   const mockFileNameInfo = getFileNameInfo("Not_A_Real_Image.jpg");
-  const mockMediaFile = { fileNameInfo: mockFileNameInfo, isEdited: false };
+  const mockMediaFile = {
+    directoryPath: "",
+    fileNameInfo: mockFileNameInfo,
+    isEdited: false,
+  };
 
   test("sets GPSLatitude and GPSLongitude to undefined when geoData and geoDataExif are both 0,0", () => {
     const data = googlePhotosTakeoutMetadataSchema.parse(
       JSON.parse(MockGooglePhotosTakeoutImageMetadata),
     );
     const fileGroup = {
-      metadata: { data, fileNameInfo: mockFileNameInfo },
+      metadata: {
+        data,
+        directoryPath: "",
+        fileNameInfo: mockFileNameInfo,
+        hasExactFileNameMatch: true,
+      },
       originalMedia: mockMediaFile,
     };
 
@@ -152,7 +188,12 @@ describe("generateExifData", () => {
       },
     };
     const fileGroup = {
-      metadata: { data, fileNameInfo: mockFileNameInfo },
+      metadata: {
+        data,
+        directoryPath: "",
+        fileNameInfo: mockFileNameInfo,
+        hasExactFileNameMatch: true,
+      },
       originalMedia: mockMediaFile,
     };
 
@@ -182,5 +223,41 @@ describe("getFileNameMaxLength", () => {
     ["", 50],
   ])("'%s' returns %i", (input, expected) => {
     expect(getFileNameMaxLength(input)).toBe(expected);
+  });
+});
+
+describe("hasExactFileNameMatchAsync", () => {
+  test.each<[string, boolean, boolean]>([
+    // Characters well below the max length must be permitted, unless they don't exist.
+    ["photo.jpg", true, true],
+    ["photo.jpg", false, false],
+    ["photo.jpeg", true, true],
+    ["photo.jpeg", false, false],
+
+    // Characters just below the max length must be permitted, unless they don't exist.
+    [`${"a".repeat(42)}-45.jpeg`, true, true],
+    [`${"a".repeat(42)}-45.jpeg`, false, false],
+    [`${"a".repeat(43)}-46.jpg`, true, true],
+    [`${"a".repeat(43)}-46.jpg`, false, false],
+
+    // Characters at the max length must not be permitted.
+    [`${"a".repeat(43)}-46.jpeg`, true, false],
+    [`${"a".repeat(43)}-46.jpeg`, false, false],
+    [`${"a".repeat(44)}-47.jpg`, true, false],
+    [`${"a".repeat(44)}-47.jpg`, false, false],
+
+    // Characters beyond the max length must not be permitted.
+    [`${"a".repeat(44)}-47.jpeg`, true, false],
+    [`${"a".repeat(44)}-47.jpeg`, false, false],
+    [`${"a".repeat(57)}-60.jpeg`, true, false],
+    [`${"a".repeat(57)}-60.jpeg`, false, false],
+  ])("'%s' where exists=%s returns %s", async (input, fileExists, expected) => {
+    mockExistsAsync.mockResolvedValueOnce(fileExists);
+
+    const metadata = mockPartialAsCompleteObject<GooglePhotosTakeoutMetadata>({
+      title: input,
+    });
+
+    expect(await hasExactFileNameMatchAsync(input, metadata)).toBe(expected);
   });
 });

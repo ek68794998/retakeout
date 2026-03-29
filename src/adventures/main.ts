@@ -1,63 +1,94 @@
 import { intro, note, outro } from "@clack/prompts";
 import { runCheckExifToolAdventureAsync } from "./checkExifTool";
+import { runChooseWorkflowAdventureAsync } from "./chooseWorkflow";
 import { runChooseZipDirectoryAdventureAsync } from "./chooseZipDirectory";
 import { runConfirmFolderAdventureAsync } from "./confirmFolder";
 import { runExtractZipFilesAdventureAsync } from "./extractZipFiles";
-import type { AdventureFn } from "./models";
+import { getExtractTakeoutToPath } from "./helpers";
+import { runLocateOriginalsAdventureAsync } from "./locateOriginals";
+import type { AdventurePromise } from "./models";
 import { runProcessFilesAdventureAsync } from "./processFiles";
+import { runUseOriginalsWorkflowAdventureAsync } from "./useOriginalsWorkflow";
 
-export const runMainAdventureAsync: AdventureFn<[]> = async () => {
+export const runMainAdventureAsync = async (): AdventurePromise => {
   intro("Retakeout");
 
-  const exifToolExitCode = await runCheckExifToolAdventureAsync();
+  const exifToolResult = await runCheckExifToolAdventureAsync();
 
-  if (exifToolExitCode !== "success") {
-    return exifToolExitCode;
+  if (exifToolResult.code !== "success") {
+    return { code: exifToolResult.code };
   }
 
-  let selectedPath: string | undefined;
-  let zipFiles: string[] | undefined;
+  const { code: chooseWorkflowResultCode, workflow } =
+    await runChooseWorkflowAdventureAsync();
 
-  const chooseZipExitCode = await runChooseZipDirectoryAdventureAsync(
-    (p, z) => {
-      selectedPath = p;
-      zipFiles = z;
-    },
-  );
-
-  if (chooseZipExitCode !== "success") {
-    return chooseZipExitCode;
+  if (chooseWorkflowResultCode !== "success") {
+    return { code: chooseWorkflowResultCode };
   }
 
-  if (!selectedPath || !zipFiles) {
-    return "unexpectedErrors";
+  let folderContainingOriginals: string | undefined;
+
+  if (workflow === "hasOriginals") {
+    const { code: locateOriginalsResultCode, originalsFolderPath } =
+      await runLocateOriginalsAdventureAsync();
+
+    if (locateOriginalsResultCode !== "success") {
+      return { code: locateOriginalsResultCode };
+    }
+
+    folderContainingOriginals = originalsFolderPath;
   }
 
-  const confirmExitCode = await runConfirmFolderAdventureAsync(zipFiles);
-
-  if (confirmExitCode !== "success") {
-    return confirmExitCode;
-  }
-
-  const extractToPath = `${selectedPath}/retakeout`;
-  const extractExitCode = await runExtractZipFilesAdventureAsync(
+  const {
+    code: chooseZipResultCode,
     selectedPath,
-    extractToPath,
     zipFiles,
-  );
+  } = await runChooseZipDirectoryAdventureAsync();
 
-  if (extractExitCode !== "success") {
-    return extractExitCode;
+  if (chooseZipResultCode !== "success") {
+    return { code: chooseZipResultCode };
   }
 
-  const errors: string[] = [];
-  const processExitCode = await runProcessFilesAdventureAsync(
-    extractToPath,
-    errors,
-  );
+  const extractToPath = getExtractTakeoutToPath(selectedPath);
+  const { code: confirmFolderResultCode, doExtraction } =
+    await runConfirmFolderAdventureAsync(extractToPath, zipFiles);
 
-  if (processExitCode !== "success") {
-    return processExitCode;
+  if (confirmFolderResultCode !== "success") {
+    return { code: confirmFolderResultCode };
+  }
+
+  if (doExtraction) {
+    const extractResult = await runExtractZipFilesAdventureAsync(
+      selectedPath,
+      extractToPath,
+      zipFiles,
+    );
+
+    if (extractResult.code !== "success") {
+      return { code: extractResult.code };
+    }
+  }
+
+  if (folderContainingOriginals) {
+    const { code: useOriginalsResultCode } =
+      await runUseOriginalsWorkflowAdventureAsync(
+        folderContainingOriginals,
+        extractToPath,
+      );
+
+    if (useOriginalsResultCode !== "success") {
+      return { code: useOriginalsResultCode };
+    }
+  }
+
+  const { code: processResultCode, errors } =
+    await runProcessFilesAdventureAsync(
+      extractToPath,
+      folderContainingOriginals ? "byName" : "byOrder",
+    );
+
+  if (processResultCode !== "success") {
+    return { code: processResultCode };
   }
 
   if (errors.length > 0) {
@@ -68,5 +99,5 @@ export const runMainAdventureAsync: AdventureFn<[]> = async () => {
     `Completed ${errors.length > 0 ? `with ${errors.length} errors` : "successfully"}.`,
   );
 
-  return errors.length > 0 ? "unexpectedErrors" : "success";
+  return { code: errors.length > 0 ? "unexpectedErrors" : "success" };
 };

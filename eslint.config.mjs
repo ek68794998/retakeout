@@ -149,12 +149,31 @@ export default [
     },
   },
   {
-    files: ["**/*.test.ts", "**/*.spec.ts"],
+    files: ["**/*.test.ts"],
     plugins: { vitest },
     rules: vitest.configs.recommended.rules,
   },
   {
+    files: ["**/*.ts"],
+    ignores: ["**/*.test.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/__test**"],
+              message: "Test utilities may not be imported in non-test files.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     ignores: [
+      "_local/**",
+      ".github/**",
       "coverage/**",
       "dist/**",
       "*.config.mjs",

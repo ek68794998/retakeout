@@ -2,14 +2,19 @@ import { z } from "zod";
 
 /* ---------- Models used when processing Google Photos Takeout folders ---------- */
 
+export type FirstMatchLogic = "byName" | "byOrder";
+
 export interface GoogleTakeoutMediaFile {
+  directoryPath: string;
   fileNameInfo: GoogleTakeoutFileNameInfo;
   isEdited: boolean;
 }
 
 export interface GoogleTakeoutMetadataFile {
   data: GooglePhotosTakeoutMetadata;
+  directoryPath: string;
   fileNameInfo: GoogleTakeoutFileNameInfo;
+  hasExactFileNameMatch: boolean;
 }
 
 export interface GoogleTakeoutFileGroup {
@@ -81,9 +86,9 @@ const googlePhotosPersonSchema = z.object({
 export type GooglePhotosPerson = z.infer<typeof googlePhotosPersonSchema>;
 
 export const googlePhotosTakeoutAlbumMetadataSchema = z.object({
-  access: z.string(), // Known values: "", "protected"
-  date: googlePhotosDateTimeSchema,
-  description: z.string(),
+  access: z.string().optional(), // Known values: "", "protected"
+  date: googlePhotosDateTimeSchema.optional(),
+  description: z.string().optional(),
   geoData: googlePhotosGeoDataSchema.optional(),
   location: z.string().optional(),
   title: z.string().min(1),

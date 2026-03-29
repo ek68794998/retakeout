@@ -17,15 +17,6 @@ export interface ShellResult {
   stdout: string;
 }
 
-export const commandExistsAsync = async (command: string): Promise<boolean> => {
-  try {
-    await execAsync(`command -v ${command}`);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
 export const runCommandWithArgsAsync = async (
   command: string,
   args: string[],
@@ -40,5 +31,14 @@ export const runCommandWithArgsAsync = async (
       stderr: error.stderr ?? "",
       stdout: error.stdout ?? "",
     };
+  }
+};
+
+export const whichAsync = async (command: string): Promise<string | null> => {
+  try {
+    const { stdout } = await execAsync(`command -v ${command}`);
+    return stdout.trim();
+  } catch {
+    return null;
   }
 };
