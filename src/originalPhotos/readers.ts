@@ -1,6 +1,8 @@
 import { basename } from "node:path";
 import { DateTime } from "luxon";
+import { toError } from "../utility/error";
 import { statAsync, walkDirAsync } from "../utility/fs";
+import { fslog } from "../utility/fslog";
 import { isSupportedMediaFile } from "./helpers";
 import type { OriginalMediaFile } from "./models";
 
@@ -29,7 +31,9 @@ export const indexOriginalPhotosAsync = async (
       createdTime = DateTime.fromMillis(fileStats.birthtimeMs);
       modifiedTime = DateTime.fromMillis(fileStats.mtimeMs);
     } catch (e) {
-      console.error(e);
+      const error = toError(e);
+      fslog.error(`Error indexing file ${filePath}: ${error.message}`);
+      return;
     }
 
     files.push({
