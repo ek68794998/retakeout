@@ -4,14 +4,40 @@ Google Photos Takeout is pretty good—but not great. It is unreliable when it c
 
 ## How This Tool Helps
 
-This tool works by:
+There are two different workflows that this tool supports. The tool starts by:
 
-1. Extracting your `takeout-*.zip` files.
+1. Asking you which workflow you'd like to choose:
+    a. "I have the Takeout ZIP files AND the original photos and videos backed up"; or
+    b. "I only have the Takeout ZIP files"
+2. Extracting your `takeout-*.zip` files.
+
+The reason we divide into two workflows is simple: as described in the sections below, Google Takeout's metadata `.json` files contain references to the **original, pre-upload file name** of your media files—but if the file name is too long, it will be truncated in the download, resulting in a mismatch between what's in the metadata file and what the media file's actual name is. So, if you have backups of the originals that *aren't* truncated, the tool can instead match *those* files to the Takeout metadata files.
+
+## Workflow A: Takeout ZIP Files & Original backups
+
+Once the files have been extracted, this workflow executes by:
+
+1. Indexing all media files in your original backup folder.
 2. Scanning all `.json` files in the extracted folder.
-3. Matching each `.json` file to both its original media file, and its edited media file, if one exists.
+3. Matching each `.json` file to the original backup file **by file name only**.
+    - The caveat here is that any edits made in Google Photos are lost.
+    - Also, if the `.json` file points to a file in the Takeout data those name is **not** truncated, it will use that file instead of looking in the originals.
+4. Checking for duplicate file names.
+    - If any are found, check the image contents: if they are the same, ignore the duplicate; otherwise, ask the user how to proceed: use the first duplicate, or abort.
+    - This ensures that the script can deterministically map each metadata file to exactly one media file.
+5. Deleting all media files in the Takeout folder which are not matched to a metadata file in step 3.
+6. Copying all the original files, which were deterministically mapped to a metadata file, to the Takeout folder containing that metadata file.
+7. Applying the EXIF data to the media files.
+
+## Workflow B: Takeout ZIP Files Only
+
+Once the files have been extracted, this workflow executes by:
+
+1. Scanning all `.json` files in the extracted folder.
+2. Matching each `.json` file to both its original media file, and its edited media file, if one exists.
     - This is the most challenging and most brittle part of the process, as there are multiple reasons it may be difficult. (See **How Google Takeout Exports Photos**.)
-4. Renaming the media files to their original, non-truncated format.
-5. Applying the EXIF data to the media files.
+3. Renaming the media files to their original, non-truncated format.
+4. Applying the EXIF data to the media files.
 
 ## How Google Takeout Exports Photos
 
