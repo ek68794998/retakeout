@@ -5,11 +5,12 @@ import { statAsync, walkDirAsync } from "../utility/fs";
 import type { Reporter } from "../utility/telemetry";
 import { AlbumMetadataFileName, PhotoLibraryDirectoryRegex } from "./constants";
 import { generateExifData } from "./helpers";
-import type { GoogleTakeoutFileGroup } from "./models";
+import type { FirstMatchLogic, GoogleTakeoutFileGroup } from "./models";
 import { readTakeoutFolderAsync } from "./readers";
 
 export const processGooglePhotosTakeoutAsync = async (
   containingDirectory: string,
+  firstMatchLogic: FirstMatchLogic,
   reporter: Reporter,
 ) => {
   const albumFolders: string[] = [];
@@ -49,7 +50,10 @@ export const processGooglePhotosTakeoutAsync = async (
     const warnings: string[] = [];
 
     for (const folderPath of folderPaths) {
-      const readResult = await readTakeoutFolderAsync(folderPath);
+      const readResult = await readTakeoutFolderAsync(
+        folderPath,
+        firstMatchLogic,
+      );
 
       await Promise.all(
         readResult.fileGroups.map((fg) =>

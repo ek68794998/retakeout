@@ -13,7 +13,7 @@ describe("readTakeoutFolderAsync", () => {
     const filePath = path.join(__dirname, "__tests__", "testCase_xmas");
 
     const { albumMetadata, fileGroups, warnings } =
-      await readTakeoutFolderAsync(filePath);
+      await readTakeoutFolderAsync(filePath, "byOrder");
 
     expect(warnings).toHaveLength(0);
 

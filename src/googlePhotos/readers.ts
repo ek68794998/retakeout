@@ -3,6 +3,7 @@ import { toError } from "../utility/error";
 import { readDirAsync, readFileAsync } from "../utility/fs";
 import { invariant } from "../utility/invariant";
 import { formatNumber } from "../utility/number";
+import { unreachable } from "../utility/unreachable";
 import { AlbumMetadataFileName, IgnoredExtensions } from "./constants";
 import {
   cmpGoogleTakeoutFileNameInfo,
@@ -12,6 +13,7 @@ import {
   hasExactFileNameMatchAsync,
 } from "./helpers";
 import {
+  type FirstMatchLogic,
   type GoogleTakeoutFolder,
   type GoogleTakeoutMediaFile,
   type GoogleTakeoutMetadataFile,
@@ -21,6 +23,7 @@ import {
 
 export const readTakeoutFolderAsync = async (
   folderPath: string,
+  firstMatchLogic: FirstMatchLogic,
 ): Promise<GoogleTakeoutFolder> => {
   const result: GoogleTakeoutFolder = {
     albumMetadata: undefined,
@@ -130,19 +133,38 @@ export const readTakeoutFolderAsync = async (
 
       const isMatchForEdited = isMatch && mediaFile.isEdited;
 
-      if (isMatch && firstMediaFileIndex === -1) {
-        firstMediaFileIndex = i;
-        continue;
-      }
+      if (firstMatchLogic === "byName") {
+        // Match by name: We are guaranteed in this case to not be worrying about ordering,
+        // since there should be no truncation of the file name. This means that we can safely
+        // handle situations like the ' character being replaced with the _ character.
+        if (isMatch && firstMediaFileIndex === -1) {
+          firstMediaFileIndex = i;
+        } else if (isMatchForEdited && secondMediaFileIndex === -1) {
+          secondMediaFileIndex = i;
+        }
 
-      // TODO: This does not handle the (yet to repro) case of "an edited file
-      // has no corresponding original."
-      if (isMatchForEdited && secondMediaFileIndex === -1) {
-        secondMediaFileIndex = i;
-        continue;
-      }
+        if (firstMediaFileIndex >= 0 && secondMediaFileIndex >= 0) {
+          break;
+        }
+      } else if (firstMatchLogic === "byOrder") {
+        // Match by order: We are not guaranteed to have original file names (i.e., without
+        // truncation or character replacement), so we match by the order of the files instead.
+        if (isMatch && firstMediaFileIndex === -1) {
+          firstMediaFileIndex = i;
+          continue;
+        }
 
-      break;
+        // TODO: This does not handle the (yet to repro) case of "an edited file
+        // has no corresponding original."
+        if (isMatchForEdited && secondMediaFileIndex === -1) {
+          secondMediaFileIndex = i;
+          continue;
+        }
+
+        break;
+      } else {
+        unreachable(firstMatchLogic);
+      }
     }
 
     if (firstMediaFileIndex === -1) {
@@ -169,7 +191,7 @@ export const readTakeoutFolderAsync = async (
 
   if (mediaFiles.length > 0) {
     result.warnings.push(
-      `Found ${formatNumber(mediaFiles.length)} media files with no matching metadata.`,
+      `Found ${formatNumber(mediaFiles.length)} media files with no matching metadata in ${folderPath}.`,
     );
   }
 

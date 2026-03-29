@@ -2,6 +2,8 @@ import { z } from "zod";
 
 /* ---------- Models used when processing Google Photos Takeout folders ---------- */
 
+export type FirstMatchLogic = "byName" | "byOrder";
+
 export interface GoogleTakeoutMediaFile {
   directoryPath: string;
   fileNameInfo: GoogleTakeoutFileNameInfo;

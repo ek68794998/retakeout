@@ -82,7 +82,10 @@ export const runMainAdventureAsync = async (): AdventurePromise => {
   }
 
   const { code: processResultCode, errors } =
-    await runProcessFilesAdventureAsync(extractToPath);
+    await runProcessFilesAdventureAsync(
+      extractToPath,
+      folderContainingOriginals ? "byName" : "byOrder",
+    );
 
   if (processResultCode !== "success") {
     return { code: processResultCode };

@@ -1,10 +1,12 @@
 import { spinner } from "@clack/prompts";
+import type { FirstMatchLogic } from "../googlePhotos/models";
 import { processGooglePhotosTakeoutAsync } from "../googlePhotos/processor";
 import { formatNumber } from "../utility/number";
 import type { AdventurePromise } from "./models";
 
 export const runProcessFilesAdventureAsync = async (
   sourcePath: string,
+  firstMatchLogic: FirstMatchLogic,
 ): AdventurePromise<{ errors: string[] }> => {
   const walkSpinner = spinner();
   walkSpinner.start("Processing files...");
@@ -14,7 +16,7 @@ export const runProcessFilesAdventureAsync = async (
   let fileCount = 0;
   let photoFolderCount = 0;
 
-  await processGooglePhotosTakeoutAsync(sourcePath, {
+  await processGooglePhotosTakeoutAsync(sourcePath, firstMatchLogic, {
     error: ({ error, filePath }) => {
       errors.push(`(ERROR) ${filePath}: ${error.message}`);
     },

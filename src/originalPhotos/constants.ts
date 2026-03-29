@@ -9,6 +9,7 @@ export const SupportedMediaTypes = new Set([
   "png", // Another popular image format known for its lossless compression and transparency support.
   "gif", // Animated images that can add a touch of creativity to your photo collection.
   "webp", // Google's own image format designed for efficient web storage and sharing.
+  "bmp", // Bitmap image format, widely supported but not as efficient as WebP.
 
   // Videos
   "mp4", // A widely recognized video format compatible with most devices and browsers.
