@@ -1,5 +1,6 @@
 import { intro, note, outro } from "@clack/prompts";
 import { runCheckExifToolAdventureAsync } from "./checkExifTool";
+import { runChooseTimeZoneAdventureAsync } from "./chooseTimeZone";
 import { runChooseWorkflowAdventureAsync } from "./chooseWorkflow";
 import { runChooseZipDirectoryAdventureAsync } from "./chooseZipDirectory";
 import { runConfirmFolderAdventureAsync } from "./confirmFolder";
@@ -37,6 +38,13 @@ export const runMainAdventureAsync = async (): AdventurePromise => {
     }
 
     folderContainingOriginals = originalsFolderPath;
+  }
+
+  const { code: chooseTimeZoneResultCode, timeZone } =
+    await runChooseTimeZoneAdventureAsync();
+
+  if (chooseTimeZoneResultCode !== "success") {
+    return { code: chooseTimeZoneResultCode };
   }
 
   const {
@@ -85,6 +93,7 @@ export const runMainAdventureAsync = async (): AdventurePromise => {
     await runProcessFilesAdventureAsync(
       extractToPath,
       folderContainingOriginals ? "byName" : "byOrder",
+      timeZone,
     );
 
   if (processResultCode !== "success") {

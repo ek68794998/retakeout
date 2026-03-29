@@ -19,7 +19,6 @@ export const EditedTag = "-edited";
 
 const duplicateFileNameMatcher = /(.+)(\(([1-9][0-9]*)\))$/;
 const geoEpsilon = 1e-9;
-const timeZone = "America/Los_Angeles"; // TODO
 
 export const cmpGoogleTakeoutFileNameInfo = (
   a: GoogleTakeoutFileNameInfo,
@@ -48,6 +47,7 @@ export const cmpGoogleTakeoutFileNameInfo = (
 
 const getExifDatetimeFromTakeoutMetadata = (
   timestamp: string | undefined,
+  timeZone: string,
 ): DateTime | undefined => {
   if (!timestamp) {
     return undefined;
@@ -59,6 +59,7 @@ const getExifDatetimeFromTakeoutMetadata = (
 
 export const generateExifData = (
   fileGroup: GoogleTakeoutFileGroup,
+  timeZone: string,
 ): ExifData => {
   const {
     metadata: { data },
@@ -74,12 +75,17 @@ export const generateExifData = (
     photoTakenTime: photoTaken,
   } = data;
 
-  const creationTime = getExifDatetimeFromTakeoutMetadata(creation.timestamp);
+  const creationTime = getExifDatetimeFromTakeoutMetadata(
+    creation.timestamp,
+    timeZone,
+  );
   const photoLastModifiedTime = getExifDatetimeFromTakeoutMetadata(
     photoLastModified?.timestamp,
+    timeZone,
   );
   const photoTakenTime = getExifDatetimeFromTakeoutMetadata(
     photoTaken.timestamp,
+    timeZone,
   );
 
   const dateTimeToUse = photoLastModifiedTime ?? creationTime;
