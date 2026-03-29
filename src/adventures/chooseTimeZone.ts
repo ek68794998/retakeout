@@ -16,7 +16,7 @@ export const runChooseTimeZoneAdventureAsync = async (): AdventurePromise<{
   const timeZone = await autocomplete({
     initialValue: localTimeZone,
     message:
-      "Google Takeout does not include time zone data with its files. What time zone would you like to apply to your photos?",
+      "Google Takeout does not include time zone data with its files. Which time zone would you like to apply to your photos?",
     options: availableTimeZones
       .map((tz) => ({
         label: formatTimeZoneLabel(tz),
