@@ -5,6 +5,7 @@ import { runChooseWorkflowAdventureAsync } from "./chooseWorkflow";
 import { runChooseZipDirectoryAdventureAsync } from "./chooseZipDirectory";
 import { runConfirmFolderAdventureAsync } from "./confirmFolder";
 import { runExtractZipFilesAdventureAsync } from "./extractZipFiles";
+import { runFixAlbumNamesAdventureAsync } from "./fixAlbumNames";
 import { getExtractTakeoutToPath } from "./helpers";
 import { runLocateOriginalsAdventureAsync } from "./locateOriginals";
 import type { AdventurePromise } from "./models";
@@ -98,6 +99,13 @@ export const runMainAdventureAsync = async (): AdventurePromise => {
 
   if (processResultCode !== "success") {
     return { code: processResultCode };
+  }
+
+  const { code: renameResultCode } =
+    await runFixAlbumNamesAdventureAsync(extractToPath);
+
+  if (renameResultCode !== "success") {
+    return { code: renameResultCode };
   }
 
   if (errors.length > 0) {

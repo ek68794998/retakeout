@@ -13,8 +13,9 @@ import {
 import type { AdventurePromise } from "./models";
 
 export const runFixAlbumNamesAdventureAsync = async (
-  takeoutDirectory: string,
+  extractToPath: string,
 ): AdventurePromise => {
+  const takeoutDirectory = joinPath(extractToPath, "Takeout", "Google Photos");
   const directories = await readDirAsync(takeoutDirectory);
 
   const renameProgress = progress({ max: directories.length });
