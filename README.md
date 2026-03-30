@@ -28,6 +28,7 @@ Once the files have been extracted, this workflow executes by:
 5. Deleting all media files in the Takeout folder which are not matched to a metadata file in step 3.
 6. Copying all the original files, which were deterministically mapped to a metadata file, to the Takeout folder containing that metadata file.
 7. Applying the EXIF data to the media files.
+8. Renaming all media folders in the `/Takeout/Google Photos` directory based on the `metadata.json` file containing the album name.
 
 ## Workflow B: Takeout ZIP Files Only
 
@@ -38,6 +39,7 @@ Once the files have been extracted, this workflow executes by:
     - This is the most challenging and most brittle part of the process, as there are multiple reasons it may be difficult. (See **How Google Takeout Exports Photos**.)
 3. Renaming the media files to their original, non-truncated format.
 4. Applying the EXIF data to the media files.
+5. Renaming all media folders in the `/Takeout/Google Photos` directory based on the `metadata.json` file containing the album name.
 
 ## How Google Takeout Exports Photos
 

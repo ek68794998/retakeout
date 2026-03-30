@@ -1,6 +1,6 @@
-import type { ExitCodes } from "../constants/exitCodes";
+import type { ExitCode } from "../constants/exitCodes";
 
 export type AdventurePromise<T extends object = object> = Promise<
   | (T & { code: "success" })
-  | (Partial<T> & { code: Exclude<keyof typeof ExitCodes, "success"> })
+  | (Partial<T> & { code: Exclude<ExitCode, "success"> })
 >;

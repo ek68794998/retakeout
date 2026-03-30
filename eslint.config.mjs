@@ -110,8 +110,10 @@ export default [
           selector: "classProperty",
         },
       ],
+      "@typescript-eslint/no-unnecessary-condition": "error",
       "@typescript-eslint/no-unused-vars": "off", // Handled by JS/Biome.
       "arrow-body-style": ["error", "as-needed"],
+      "object-shorthand": "error",
       "no-unused-vars": [
         "error",
         {
