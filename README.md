@@ -2,6 +2,8 @@
 
 Google Photos Takeout is pretty good—but not great. It is unreliable when it comes to EXIF data—preferring to store that data in a `.json` file instead—and has very poor handling of long filenames (we're talking 40 + extension—which is common).
 
+**Retakeout** exists to close the gap between what Google Takeout does and what an owner of its exported photos and videos is typically seeking.
+
 ## Running the Project
 
 1. Clone the repository locally.
