@@ -113,7 +113,6 @@ export default [
       "@typescript-eslint/no-unnecessary-condition": "error",
       "@typescript-eslint/no-unused-vars": "off", // Handled by JS/Biome.
       "arrow-body-style": ["error", "as-needed"],
-      "object-shorthand": "error",
       "no-unused-vars": [
         "error",
         {
@@ -122,6 +121,7 @@ export default [
           varsIgnorePattern: "^_",
         },
       ],
+      "object-shorthand": "error",
       "prefer-arrow/prefer-arrow-functions": "error",
       "sort-destructure-keys/sort-destructure-keys": [
         "error",

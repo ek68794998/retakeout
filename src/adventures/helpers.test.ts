@@ -1,5 +1,5 @@
-import type { getOs } from "../utility/os";
 import { describe, expect, test, vi } from "vitest";
+import type { getOs } from "../utility/os";
 import { getExtractTakeoutToPath, getRootDirectory } from "./helpers";
 
 const mockGetOs = vi.fn<typeof getOs>();
