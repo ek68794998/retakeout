@@ -127,13 +127,13 @@ export const readTakeoutFolderAsync = async (
       const mediaFile = mediaFiles[i];
       invariant(mediaFile);
 
-      const isMatch =
-        mediaFile.fileNameInfo.fileName === mediaFileProvisionalName ||
-        mediaFile.fileNameInfo.prefix === mediaFilePreUploadTruncatedPrefix;
-
-      const isMatchForEdited = isMatch && mediaFile.isEdited;
+      const { fileName: mediaFileName, prefix: mediaFilePrefix } =
+        mediaFile.fileNameInfo;
 
       if (firstMatchLogic === "byName") {
+        const isMatch = mediaFilePreUploadName === mediaFileName;
+        const isMatchForEdited = isMatch && mediaFile.isEdited;
+
         // Match by name: We are guaranteed in this case to not be worrying about ordering,
         // since there should be no truncation of the file name. This means that we can safely
         // handle situations like the ' character being replaced with the _ character.
@@ -147,6 +147,11 @@ export const readTakeoutFolderAsync = async (
           break;
         }
       } else if (firstMatchLogic === "byOrder") {
+        const isMatch =
+          mediaFileName === mediaFileProvisionalName ||
+          mediaFilePrefix === mediaFilePreUploadTruncatedPrefix;
+        const isMatchForEdited = isMatch && mediaFile.isEdited;
+
         // Match by order: We are not guaranteed to have original file names (i.e., without
         // truncation or character replacement), so we match by the order of the files instead.
         if (isMatch && firstMediaFileIndex === -1) {
