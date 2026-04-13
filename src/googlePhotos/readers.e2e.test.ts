@@ -6,7 +6,7 @@ import { readTakeoutFolderAsync } from "./readers";
 const extractFileName = (
   group: GoogleTakeoutFileGroup | undefined,
   from: keyof GoogleTakeoutFileGroup,
-): string => group?.[from]?.fileNameInfo?.fileName ?? "";
+): string => group?.[from]?.fileNameInfo.fileName ?? "";
 
 describe("readTakeoutFolderAsync", () => {
   test("handles scenario 1: 10 icon files with similar names", async () => {
@@ -15,7 +15,7 @@ describe("readTakeoutFolderAsync", () => {
     const { albumMetadata, fileGroups, warnings } =
       await readTakeoutFolderAsync(filePath, "byOrder");
 
-    expect(warnings).toHaveLength(0);
+    expect(warnings).toEqual([]); // Use toEqual so it prints out any failures.
 
     expect(albumMetadata?.title).toBe("TEST ICONS");
     expect(fileGroups).toHaveLength(10);
@@ -103,5 +103,72 @@ describe("readTakeoutFolderAsync", () => {
     expect(extractFileName(fileGroups[9], "metadata")).toBe(
       "_234567890_234567890_234567890_234567890_23456(5).json",
     );
+  });
+
+  test("handles scenario 2: 5 individual pixels with very long names", async () => {
+    const filePath = path.join(__dirname, "__tests__", "testCase_pixels");
+
+    const { albumMetadata, fileGroups, warnings } =
+      await readTakeoutFolderAsync(filePath, "byName");
+
+    expect(warnings).toEqual([]); // Use toEqual so it prints out any failures.
+
+    expect(albumMetadata?.title).toBe("TEST PIXELS");
+    expect(fileGroups).toHaveLength(5);
+
+    expect({
+      ...fileGroups[0],
+      metadata: extractFileName(fileGroups[0], "metadata"),
+      originalMedia: extractFileName(fileGroups[0], "originalMedia"),
+    }).toEqual({
+      editedMedia: undefined,
+      metadata: "_234567890_234567890_234567890_234567890_23456.json",
+      originalMedia:
+        "_234567890_234567890_234567890_234567890_234567890_2_0004_a.png",
+    });
+
+    expect({
+      ...fileGroups[1],
+      metadata: extractFileName(fileGroups[1], "metadata"),
+      originalMedia: extractFileName(fileGroups[1], "originalMedia"),
+    }).toEqual({
+      editedMedia: undefined,
+      metadata: "_234567890_234567890_234567890_234567890_23456(1).json",
+      originalMedia:
+        "_234567890_234567890_234567890_234567890_234567890_2_0005_a.png",
+    });
+
+    expect({
+      ...fileGroups[2],
+      metadata: extractFileName(fileGroups[2], "metadata"),
+      originalMedia: extractFileName(fileGroups[2], "originalMedia"),
+    }).toEqual({
+      editedMedia: undefined,
+      metadata: "_234567890_234567890_234567890_234567890_23456(2).json",
+      originalMedia:
+        "_234567890_234567890_234567890_234567890_234567890_2_0006_a.png",
+    });
+
+    expect({
+      ...fileGroups[3],
+      metadata: extractFileName(fileGroups[3], "metadata"),
+      originalMedia: extractFileName(fileGroups[3], "originalMedia"),
+    }).toEqual({
+      editedMedia: undefined,
+      metadata: "_234567890_234567890_234567890_234567890_23456(3).json",
+      originalMedia:
+        "_234567890_234567890_234567890_234567890_234567890_2_0007_a.png",
+    });
+
+    expect({
+      ...fileGroups[4],
+      metadata: extractFileName(fileGroups[4], "metadata"),
+      originalMedia: extractFileName(fileGroups[4], "originalMedia"),
+    }).toEqual({
+      editedMedia: undefined,
+      metadata: "_234567890_234567890_234567890_234567890_23456(4).json",
+      originalMedia:
+        "_234567890_234567890_234567890_234567890_234567890_2_0001_a.png",
+    });
   });
 });

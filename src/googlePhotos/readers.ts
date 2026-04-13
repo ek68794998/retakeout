@@ -3,7 +3,6 @@ import { toError } from "../utility/error";
 import { readDirAsync, readFileAsync } from "../utility/fs";
 import { invariant } from "../utility/invariant";
 import { formatNumber } from "../utility/number";
-import { unreachable } from "../utility/unreachable";
 import { AlbumMetadataFileName, IgnoredExtensions } from "./constants";
 import {
   cmpGoogleTakeoutFileNameInfo,
@@ -123,17 +122,17 @@ export const readTakeoutFolderAsync = async (
     let firstMediaFileIndex: number = -1;
     let secondMediaFileIndex: number = -1;
 
-    for (let i = 0; i < mediaFiles.length; i++) {
-      const mediaFile = mediaFiles[i];
-      invariant(mediaFile);
+    // First, do strict by-name matching if that's the setting we're using.
+    // If this doesn't find anything, we fall back to the by-order matching logic.
+    if (firstMatchLogic === "byName") {
+      for (let i = 0; i < mediaFiles.length; i++) {
+        const mediaFile = mediaFiles[i];
+        invariant(mediaFile);
 
-      const isMatch =
-        mediaFile.fileNameInfo.fileName === mediaFileProvisionalName ||
-        mediaFile.fileNameInfo.prefix === mediaFilePreUploadTruncatedPrefix;
+        const isMatch =
+          mediaFilePreUploadName === mediaFile.fileNameInfo.fileName;
+        const isMatchForEdited = isMatch && mediaFile.isEdited;
 
-      const isMatchForEdited = isMatch && mediaFile.isEdited;
-
-      if (firstMatchLogic === "byName") {
         // Match by name: We are guaranteed in this case to not be worrying about ordering,
         // since there should be no truncation of the file name. This means that we can safely
         // handle situations like the ' character being replaced with the _ character.
@@ -146,7 +145,24 @@ export const readTakeoutFolderAsync = async (
         if (firstMediaFileIndex >= 0 && secondMediaFileIndex >= 0) {
           break;
         }
-      } else if (firstMatchLogic === "byOrder") {
+      }
+    }
+
+    // If we have didn't run the above check OR the above check didn't find anything,
+    // we fall back to the by-order matching logic.
+    if (firstMediaFileIndex === -1) {
+      for (let i = 0; i < mediaFiles.length; i++) {
+        const mediaFile = mediaFiles[i];
+        invariant(mediaFile);
+
+        const { fileName: mediaFileName, prefix: mediaFilePrefix } =
+          mediaFile.fileNameInfo;
+
+        const isMatch =
+          mediaFileName === mediaFileProvisionalName ||
+          mediaFilePrefix === mediaFilePreUploadTruncatedPrefix;
+        const isMatchForEdited = isMatch && mediaFile.isEdited;
+
         // Match by order: We are not guaranteed to have original file names (i.e., without
         // truncation or character replacement), so we match by the order of the files instead.
         if (isMatch && firstMediaFileIndex === -1) {
@@ -162,11 +178,10 @@ export const readTakeoutFolderAsync = async (
         }
 
         break;
-      } else {
-        unreachable(firstMatchLogic);
       }
     }
 
+    // None of the above matching strategies found a match.
     if (firstMediaFileIndex === -1) {
       result.warnings.push(
         `Unable to find media file matching name '${mediaFileProvisionalName}'.`,

@@ -1,6 +1,6 @@
 # Test Case: Xmas Icons
 
-This folder contains the media, media metadata (JSON), and album metadata (JSON) of a sample Google Photos takeout using a subset of an icon pack. Below is the data for how all files were named before and after the takeout, as well as any notes about how they were transformed while in Google Photos.
+This folder contains the media, media metadata (JSON), and album metadata (JSON) of a sample Google Photos Takeout using a subset of an icon pack. Below is the data for how all files were named before and after the Takeout, as well as any notes about how they were transformed while in Google Photos.
 
 ## Image 01: Bell
 

@@ -1,3 +1,4 @@
+import { join as joinPath } from "node:path";
 import { progress } from "@clack/prompts";
 import { formatNumber } from "../utility/number";
 import { extractAllFromArchiveAsync } from "../utility/zip";
@@ -13,7 +14,7 @@ export const runExtractZipFilesAdventureAsync = async (
 
   for (const zipFile of zipFiles) {
     extractProgress.message(`Extracting ${zipFile}`);
-    await extractAllFromArchiveAsync(`${sourcePath}/${zipFile}`, targetPath);
+    await extractAllFromArchiveAsync(joinPath(sourcePath, zipFile), targetPath);
     extractProgress.advance(1);
   }
 

@@ -8,9 +8,8 @@ const mockProgressInstance = {
   stop: vi.fn<(msg: string) => void>(),
 };
 const mockProgress = vi.fn<(opts: unknown) => typeof mockProgressInstance>();
-const mockExtractAllFromArchiveAsync = vi.fn<
-  (source: string, target: string) => Promise<void>
->();
+const mockExtractAllFromArchiveAsync =
+  vi.fn<(source: string, target: string) => Promise<void>>();
 
 vi.mock("@clack/prompts", () => ({
   progress: (opts: unknown) => mockProgress(opts),
@@ -37,10 +36,16 @@ describe("runExtractZipFilesAdventureAsync", () => {
   });
 
   test("returns success with no zip files", async () => {
-    const result = await runExtractZipFilesAdventureAsync("/source", "/target", []);
+    const result = await runExtractZipFilesAdventureAsync(
+      "/source",
+      "/target",
+      [],
+    );
 
     expect(result.code).toBe("success");
-    expect(mockProgressInstance.start).toHaveBeenCalledWith("Extracting ZIP files");
+    expect(mockProgressInstance.start).toHaveBeenCalledWith(
+      "Extracting ZIP files",
+    );
     expect(mockProgressInstance.message).not.toHaveBeenCalled();
     expect(mockProgressInstance.advance).not.toHaveBeenCalled();
     expect(mockProgressInstance.stop).toHaveBeenCalledWith(
@@ -51,7 +56,11 @@ describe("runExtractZipFilesAdventureAsync", () => {
   test("extracts each zip file with correct paths and returns success", async () => {
     const zipFiles = ["takeout-001.zip", "takeout-002.zip"];
 
-    const result = await runExtractZipFilesAdventureAsync("/source", "/target", zipFiles);
+    const result = await runExtractZipFilesAdventureAsync(
+      "/source",
+      "/target",
+      zipFiles,
+    );
 
     expect(result.code).toBe("success");
     expect(mockExtractAllFromArchiveAsync).toHaveBeenCalledTimes(2);
