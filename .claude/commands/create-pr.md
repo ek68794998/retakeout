@@ -16,13 +16,13 @@ Create a pull request:
 3. Use the output of that agent to determine the remaining steps
 4. Determine the diff TYPE (one of 'build', 'chore', 'ci', 'docs', 'feat', 'fix', 'perf', 'refactor', 'revert', 'style', 'test')
 5. Determine the diff SCOPE ('app' if major changes are within 'src' folder only; otherwise 'all')
-6. Generate a TITLE for the pull request illustrating the most important 1–2 change(s) in less than 80 characters
+6. Generate a conventional commit TITLE for the pull request illustrating the most important 1–2 change(s) in less than 80 characters; ensure TITLE starts with an uppercase letter and does not have the TYPE as the first word
 7. Generate a BODY for the pull request with:
    ## Changes
    - <Bullet points of what changed>
    
    ## Testing
-   - <How this was tested>
+   - [ ] <Manual tests that should be performed>
    
    ## Risks
    - <Any potential issues or breaking changes>
